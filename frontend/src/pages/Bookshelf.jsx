@@ -36,6 +36,7 @@ const TEXT = {
     yearDraftNote: (y, d) => `Your ${y} yearbook is still a draft. Write to yourself before ${d}.`, sayYear: 'A note to myself (optional)',
   },
 };
+const PDF_PIXEL_RATIO = 1748 / 420; // 300 dpi
 const MONTH_EN = (ym) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en', { month: 'long' });
 const deadlineLabel = (iso, lang) => {
   // 期限是 8 號 0 點,顯示成 7 號
@@ -184,7 +185,7 @@ function BookViewer({ ym, lang, T, onClose, onChanged }) {
     return () => { window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [go, onClose]);
 
-  // 下載 PDF:把每一頁拍成圖片放進 A5 的 PDF
+  // 下載 PDF:把每一頁拍成 300 dpi 的圖片放進 A5 的 PDF(420px 寬 × 4.162 ≈ 1748px = A5 寬 148mm @300dpi)
   useEffect(() => {
     if (!exporting || !book) return undefined;
     let cancelled = false;
@@ -197,9 +198,9 @@ function BookViewer({ ym, lang, T, onClose, onChanged }) {
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5', compress: true });
         for (let i = 0; i < nodes.length; i += 1) {
           if (cancelled) return;
-          const canvas = await toCanvas(nodes[i], { pixelRatio: 2.5, width: 420, height: 594 });
+          const canvas = await toCanvas(nodes[i], { pixelRatio: PDF_PIXEL_RATIO, width: 420, height: 594 });
           if (i > 0) pdf.addPage('a5', 'portrait');
-          pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 148, 210);
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 148, 210);
         }
         pdf.save(`YY手帳-${ym}.pdf`);
       } catch (e) {

@@ -47,7 +47,10 @@ async function get(req, res) {
     const photoDays = Object.entries(data.photos || {});
     const signedPhotos = photoDays.length ? await signPosts(photoDays.map(([date, key]) => ({ date, images: [key] }))) : [];
     const photo_urls = Object.fromEntries(signedPhotos.filter((p) => p.images[0]).map((p) => [p.date, p.images[0].thumb]));
-    return res.json({ book: { ...brief(row), data: { ...data, posts, photo_urls } } });
+    // 封面寫「To 名稱」:用現在的帳號名稱
+    const { data: me } = await supabase.from('yy_users').select('username, email').eq('id', req.user.id).maybeSingle();
+    const owner_name = me?.username || me?.email?.split('@')[0] || '';
+    return res.json({ book: { ...brief(row), owner_name, data: { ...data, posts, photo_urls } } });
   } catch (err) {
     return fail(res, 'get', err, '讀取這本書失敗');
   }

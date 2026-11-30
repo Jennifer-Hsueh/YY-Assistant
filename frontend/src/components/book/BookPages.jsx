@@ -1,7 +1,7 @@
 // 月刊書本的每一頁(固定 420×594)
 import '@fontsource/cormorant-garamond/latin-600.css';
 import './book.css';
-import { BOARD, MOOD_LEVEL, beaverWords, monthCells, moodRank, ymLabel } from '../../lib/book';
+import { BOARD, MOOD_LEVEL, beaverWords, coverLayout, coverSrc, monthCells, moodRank, ymLabel } from '../../lib/book';
 import { moodEmoji } from '../../lib/moods';
 
 const T = {
@@ -365,20 +365,29 @@ const POEM = {
 };
 
 // 一頁書(page 來自 paginate)
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 export default function BookPage({ book, page, no, lang = 'zh' }) {
   const tx = T[lang] || T.en;
   const { data } = book;
   const isYear = data.kind === 'year';
   if (page.type === 'cover') {
-    // 封面(暫時版,等正式封面圖):只有正面,不含書背(PDF 每頁剛好 A5)
+    // 封面:每個月固定一張(只有正面,不含書背;PDF 每頁剛好 A5)
+    // 上線:年＋月,下一行 To 名稱;下線上:兩行溫馨小語;右上角:YY手帳 Assistant
+    const L = coverLayout(data.ym);
+    const y = data.ym.slice(0, 4);
+    const m = isYear ? '' : Number(data.ym.slice(5, 7));
+    const title = isYear ? (lang === 'zh' ? `${y} 年鑑` : `${y} Yearbook`) : (lang === 'zh' ? `${y} 年 ${m} 月` : `${MONTHS_EN[m - 1]} ${y}`);
+    const box = { left: `${L.left * 100}%`, width: `${(L.right - L.left) * 100}%` };
     return (
-      <div className="bk-page bk-cover">
-        <div className="bk-cover-main" style={{ left: 0 }}>
-          <img src="/round-logo-256.png" alt="" crossOrigin="anonymous" />
-          <div className="bk-cover-title">YY手帳</div>
-          <i />
-          <div className="bk-cover-ym">{ymLabel(data.ym)}</div>
-          {isYear && <div className="bk-cover-sub">{tx.yearbook}</div>}
+      <div className={`bk-page bk-cover ${L.dark ? 'bk-cover-dark' : ''}`}>
+        <img src={coverSrc(data.ym)} alt="" crossOrigin="anonymous" />
+        <div className="bk-cover-brand"><b>YY手帳</b><span>Assistant</span></div>
+        <div className="bk-cover-title" style={{ ...box, top: `${L.top * 100}%` }}>{title}</div>
+        {book.owner_name && <div className="bk-cover-to" style={{ ...box, top: `${L.top * 100}%` }}>To {book.owner_name}</div>}
+        <div className="bk-cover-quote" style={{ ...box, top: `${L.bottom * 100}%` }}>
+          <div>{L.quote[0]}</div>
+          <div className="bk-cover-quote-en">{L.quote[1]}</div>
         </div>
       </div>
     );
