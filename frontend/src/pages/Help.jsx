@@ -73,7 +73,7 @@ const SECTIONS = {
       '每個月的封面和書背都不一樣（例如 1 月雪人、10 月萬聖節），年鑑是深藍色的。7 號以前是草稿：可以寫一句「我想對這個月說」，按「完成」就定稿；沒按的話 8 號會自動定稿。定稿後內容固定，不再變動。',
       { text: '定稿後可以下載 PDF（A5 大小）。', web: true },
       '書會從最小的書櫃開始放，放滿了小河狸會自動換一個更大的書櫃（共 6 款），舊的書櫃會留著，可以切換查看。',
-      '每年 1 月 1 日，還會把去年整理成一本「年鑑」，和 12 月的月刊放在一起（比較胖的那本）：年度收支與分類圓餅圖、每月支出、每個月的心情折線圖、每月一張日常時光、每月一句話、紀念日與行程、這一年發的所有文章，最後一頁寫給自己的話。1/7 以前可以寫給自己的話，1/8 自動定稿。',
+      '每年 1 月 1 日，還會把去年整理成一本「年鑑」，和 12 月的月刊放在一起：年度收支與分類圓餅圖、每月支出、每個月的心情折線圖、每月一張日常時光、每月一句話、紀念日與行程、這一年發的所有文章，最後一頁寫給自己的話。1/7 以前可以寫給自己的話，1/8 自動定稿。',
     ] },
     { title: '小河狸的家', items: [
       '網頁版在左側選單，手機版點右上角的沙發圖示。房間裡的東西都可以點：',
@@ -203,7 +203,7 @@ const SECTIONS = {
       'Each month has its own cover and spine (a snowman in January, Halloween in October), and the Yearbook is navy blue. Until the 7th it’s a draft: write a note to the month, and tap Finish. Otherwise it’s finalized automatically on the 8th, and its content stays fixed after that.',
       { text: 'Finalized books can be downloaded as an A5 PDF.', web: true },
       'Books start on the smallest shelf. When it’s full, Beaver brings a bigger one (6 designs in all); earlier shelves stay and you can switch between them.',
-      'On January 1st, Beaver also makes a Yearbook of the past year and puts it next to December’s book (the thicker one): yearly income and spending with a category pie chart, monthly spending, a mood line for each month, a moment photo for each month, your monthly notes, anniversaries and events, every post you wrote that year, and a last page with a note to yourself. Write your note until Jan 7; it’s finalized on Jan 8.',
+      'On January 1st, Beaver also makes a Yearbook of the past year and puts it next to December’s book: yearly income and spending with a category pie chart, monthly spending, a mood line for each month, a moment photo for each month, your monthly notes, anniversaries and events, every post you wrote that year, and a last page with a note to yourself. Write your note until Jan 7; it’s finalized on Jan 8.',
     ] },
     { title: "Beaver's home", items: [
       'Find it in the left menu on the web, or tap the armchair icon at the top right on mobile. Everything in the room can be tapped:',

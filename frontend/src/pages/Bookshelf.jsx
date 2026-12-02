@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { LibraryBig, ChevronLeft, ChevronRight, X, Download, Loader2, PencilLine } from 'lucide-react';
 import { api } from '../lib/api';
 import { useLanguage } from '../context/LanguageContext';
-import { fillShelves, layoutBooks } from '../lib/bookshelf';
+import { SPINE_RATIO, fillShelves, layoutBooks } from '../lib/bookshelf';
 import { MESSAGE_MAX, YEAR_MESSAGE_MAX, isYearKey, paginateAny, spineColor, viewsOf, ymLabel } from '../lib/book';
 import { isNative } from '../lib/platform';
 import BookPage from '../components/book/BookPages';
@@ -58,6 +58,7 @@ export default function Bookshelf() {
   const [error, setError] = useState('');
   const [page, setPage] = useState(null); // 第幾個書櫃(0 起),null = 最新的
   const [openYm, setOpenYm] = useState(null);
+  const [pickYm, setPickYm] = useState(null); // 點書背:先放大書背,左右滑動挑一本
   const boxRef = useRef(null);
   const [boxW, setBoxW] = useState(0);
 
@@ -134,7 +135,7 @@ export default function Bookshelf() {
             {boxW > 0 && group.spots.map((s, i) => {
               const b = group.books[i];
               return (
-                <button key={b.ym} type="button" onClick={() => setOpenYm(b.ym)} title={T.bookTitle(b.ym)} aria-label={T.bookTitle(b.ym)}
+                <button key={b.ym} type="button" onClick={() => setPickYm(b.ym)} title={T.bookTitle(b.ym)} aria-label={T.bookTitle(b.ym)}
                   className={`bk-spine ${b.status === 'draft' ? 'bk-draft' : ''}`}
                   style={{ left: s.x * k, top: s.y * k, width: s.w * k, height: s.h * k }}>
                   <Spine ym={b.ym} w={s.w * k} h={s.h * k} small />
@@ -149,7 +150,84 @@ export default function Bookshelf() {
         </>
       )}
 
+      {pickYm && createPortal(<SpinePicker books={books || []} start={pickYm} T={T} lang={lang}
+        onOpen={(ym) => { setPickYm(null); setOpenYm(ym); }} onClose={() => setPickYm(null)} />, document.body)}
       {openYm && createPortal(<BookViewer ym={openYm} lang={lang} T={T} onClose={() => setOpenYm(null)} onChanged={load} />, document.body)}
+    </div>
+  );
+}
+
+// 放大的書背:左右滑動(或左右鍵、箭頭)挑一本,點中間那本或「打開」就打開這本書
+function SpinePicker({ books, start, T, lang, onOpen, onClose }) {
+  const rowRef = useRef(null);
+  const [idx, setIdx] = useState(Math.max(0, books.findIndex((b) => b.ym === start)));
+  const H = Math.min(520, Math.round(window.innerHeight * 0.62));
+  const widthOf = () => Math.round(H * SPINE_RATIO);
+  const GAP = 18;
+  const go = (i, smooth = true) => {
+    const row = rowRef.current;
+    const el = row?.children[i];
+    if (!el) return;
+    row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  useEffect(() => { go(idx, false); }, []); // 一打開就對準點的那本
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft') go(Math.max(0, idx - 1));
+      else if (e.key === 'ArrowRight') go(Math.min(books.length - 1, idx + 1));
+      else if (e.key === 'Enter') onOpen(books[idx].ym);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [idx, books]);
+  // 捲動時找出最靠近中間的那本
+  const onScroll = () => {
+    const row = rowRef.current;
+    if (!row) return;
+    const mid = row.scrollLeft + row.clientWidth / 2;
+    let best = 0;
+    let dist = Infinity;
+    [...row.children].forEach((el, i) => {
+      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid);
+      if (d < dist) { dist = d; best = i; }
+    });
+    if (best !== idx) setIdx(best);
+  };
+  const cur = books[idx];
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <button type="button" onClick={onClose} aria-label="close" className="absolute right-3 top-3 rounded-full p-2 text-white/80 hover:bg-white/10"><X className="h-6 w-6" /></button>
+      <div className="relative w-full" onClick={(e) => e.stopPropagation()}>
+        <div ref={rowRef} onScroll={onScroll}
+          className="flex snap-x snap-mandatory items-end overflow-x-auto py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ gap: GAP, paddingInline: '50%' }}>
+          {books.map((b, i) => {
+            const w = widthOf(b);
+            const on = i === idx;
+            return (
+              <button key={b.ym} type="button" aria-label={T.bookTitle(b.ym)}
+                onClick={() => (on ? onOpen(b.ym) : go(i))}
+                className="relative shrink-0 snap-center transition-all duration-200"
+                style={{ width: w, height: H, transform: `scale(${on ? 1 : 0.82})`, opacity: on ? 1 : 0.55, transformOrigin: 'bottom center',
+                  filter: on ? 'drop-shadow(0 8px 14px rgba(0,0,0,.45))' : 'none' }}>
+                <Spine ym={b.ym} w={w} h={H} />
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" onClick={() => go(Math.max(0, idx - 1))} disabled={idx === 0} aria-label="previous"
+          className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2 text-white disabled:opacity-20 md:left-8"><ChevronLeft className="h-6 w-6" /></button>
+        <button type="button" onClick={() => go(Math.min(books.length - 1, idx + 1))} disabled={idx === books.length - 1} aria-label="next"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2 text-white disabled:opacity-20 md:right-8"><ChevronRight className="h-6 w-6" /></button>
+      </div>
+      {cur && (
+        <div className="mt-1 flex flex-col items-center gap-2 text-white" onClick={(e) => e.stopPropagation()}>
+          <p className="text-base font-medium">{T.bookTitle(cur.ym)}{cur.status === 'draft' ? ` · ${T.draft}` : ''}</p>
+          <Button onClick={() => onOpen(cur.ym)}>{T.open}</Button>
+          <p className="text-xs text-white/60">{lang === 'zh' ? '左右滑動挑一本，點中間的書打開' : 'Swipe to choose, tap the middle book to open'}</p>
+        </div>
+      )}
     </div>
   );
 }

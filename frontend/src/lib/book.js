@@ -3,7 +3,7 @@ import { moodEmoji } from './moods';
 
 // 書背(public/bookshelf/spine/01–12.webp、year.webp):每個月固定一款,年鑑另一款(2026-11-27 起不用挑封面)
 export const isYearKey = (k) => /^\d{4}$/.test(k || '');
-export const SPINE_W = 177 / 2480; // 書背寬:高
+export const SPINE_W = 591 / 2481; // 書背寬:高(50mm × 210mm)
 export const spineKey = (ym) => (isYearKey(ym) ? 'year' : ym.slice(5, 7));
 export const spineSrc = (ym, small = false) => `/bookshelf/spine/${spineKey(ym)}${small ? '-s' : ''}.webp`;
 // 封面(public/bookshelf/cover/01–12.webp、year.webp,A5;2026-11-30 換新圖)

@@ -1,6 +1,8 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-03', short: ['新的書背', 'New spines'], detail: ['月刊和年鑑換上新的書背，比較寬、看得更清楚。', 'Monthly books and the yearbook have new, wider spines.'] },
+  { date: '2026-11-30', short: ['書背放大挑書', 'Pick books by spine'], detail: ['在書櫃點書會放大書背，左右滑動挑一本再打開。', 'Tap a book to see big spines; swipe to choose one and open it.'] },
   { date: '2026-11-30', short: ['logo 顏色更清楚', 'Clearer logo'], detail: ['左上角與選單的 logo 改成完全不透明，顏色更鮮明。', 'The logo at the top and in the menu is now fully opaque and brighter.'] },
   { date: '2026-11-27', short: ['用說的記帳', 'Speak to add'], detail: ['快速新增的記一筆可以用說的，例如「昨天午餐 120 用現金」，確認後再存。', 'Say “lunch 12 yesterday with cash” in Quick add; check the fields, then save.'] },
   { date: '2026-11-27', short: ['社群作者頁', 'Author page'], detail: ['公開・暱稱的文章可以點作者名字，看好友碼和他公開的文章，也能直接加好友。', 'Tap the author of a public post with a nickname to see their friend code and posts, and add them as a friend.'] },
