@@ -91,17 +91,17 @@ function BetaCard() {
     finally { setBusy(false); }
   }
   if (!b) return null;
-  const pct = Math.min(100, Math.round((b.used / b.limit) * 100));
+  const pct = b.limit_on ? Math.min(100, Math.round((b.used / b.limit) * 100)) : 0;
   const endValid = endsAt === '' || /^\d{4}-\d{2}-\d{2}$/.test(endsAt);
   return (
     <Card className="mb-6 p-5">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-56">
-          <p className="text-sm font-medium">{b.active ? '測試版名額' : '已正式上線'}</p>
-          <p className="num mt-1 text-2xl font-semibold text-ink">{b.used} / {b.limit} 人</p>
-          <div className="mt-2 h-1.5 w-56 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-ink" style={{ width: `${pct}%` }} /></div>
+          <p className="text-sm font-medium">{b.limit_on ? '使用者名額' : '使用者人數（不限名額）'}{b.active ? '・測試版' : ''}</p>
+          <p className="num mt-1 text-2xl font-semibold text-ink">{b.limit_on ? `${b.used} / ${b.limit}` : b.used} 人</p>
+          {b.limit_on && <div className="mt-2 h-1.5 w-56 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-ink" style={{ width: `${pct}%` }} /></div>}
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {!b.active ? '不再限制名額、不顯示測試版標籤' : !b.open ? '已暫停開放註冊' : b.remaining === 0 ? '名額已滿，新使用者無法註冊' : `還有 ${b.remaining} 個名額`}（不含管理員）
+            {!b.open ? '已暫停開放註冊' : !b.limit_on ? '開放註冊中，不限人數' : b.remaining === 0 ? '名額已滿，新使用者無法註冊' : `還有 ${b.remaining} 個名額`}（不含管理員）
           </p>
         </div>
         <div className="space-y-3">
@@ -110,7 +110,8 @@ function BetaCard() {
               <div className="mt-1 w-28"><input className={inputCls} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} /></div>
             </label>
             <Button variant="outline" disabled={busy || !limit || Number(limit) === b.limit} onClick={() => save({ limit: Number(limit) }, '已更新名額')}>儲存</Button>
-            <Button variant="outline" disabled={busy || !b.active} onClick={() => save({ open: !b.open }, b.open ? '已暫停註冊' : '已開放註冊')}>{b.open ? '暫停註冊' : '開放註冊'}</Button>
+            <Button variant="outline" disabled={busy} onClick={() => save({ limit_on: !b.limit_on }, b.limit_on ? '已取消名額限制' : `已開始限制名額（${b.limit} 人）`)}>{b.limit_on ? '取消名額限制' : '限制名額'}</Button>
+            <Button variant="outline" disabled={busy} onClick={() => save({ open: !b.open }, b.open ? '已暫停註冊' : '已開放註冊')}>{b.open ? '暫停註冊' : '開放註冊'}</Button>
           </div>
           <div className="flex items-end gap-2">
             <label className="text-xs text-muted-foreground">測試結束日
@@ -135,9 +136,9 @@ function BetaCard() {
               <Button variant="outline" onClick={() => setGranting(false)}>取消</Button>
             </>
           ) : (
-            <Button variant="outline" disabled={busy || b.active || founding.total === founding.granted} onClick={() => setGranting(true)}>發放一年全功能</Button>
+            <Button variant="outline" disabled={busy || founding.total === founding.granted} onClick={() => setGranting(true)}>發放一年全功能</Button>
           )}
-          <p className="w-full text-xs text-muted-foreground">資格：一般使用者在測試期間有使用 5 天以上（開啟 App 或新增資料的日子）。測試資料保留到正式版；正式上線後才能發放，一年從發放日起算。</p>
+          <p className="w-full text-xs text-muted-foreground">資格：一般使用者有使用 5 天以上（開啟 App 或新增資料的日子）。正式上架後直接按「發放一年全功能」，不用結束測試版；一年從發放日起算，已有付費期間的接在後面。{b.founding_closed ? '資格已截止：排程不再自動標記新的人（手動標記仍可用，標記後可再按發放補發）。' : '第一次發放後資格就截止，排程不再自動標記新的人。'}</p>
         </div>
       )}
 

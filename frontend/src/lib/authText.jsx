@@ -24,6 +24,8 @@ const TEXT = {
     haveAccount: '已經有帳號?',
     betaFull: (n) => `目前 ${n} 位測試名額已滿，謝謝你的關注`,
     betaInfo: (n, r) => `測試版開放 ${n} 位測試者，還有 ${r} 個名額。測試期間的資料會保留到正式版，不用重新開始。`,
+    betaOpen: '目前是測試版，測試期間的資料會保留到正式版，不用重新開始。',
+    betaPaused: '目前暫停開放註冊，謝謝你的關注',
     foundingTitle: '🦫 創始會員福利：測試期間使用滿 5 天，正式上線後送你一年全功能',
     foundingTerms: [
       '有打開 App 或有記錄的日子都算，不必連續，同一天只算一次',
@@ -79,6 +81,8 @@ const TEXT = {
     haveAccount: 'Already have an account?',
     betaFull: (n) => `All ${n} beta spots are taken. Thanks for your interest.`,
     betaInfo: (n, r) => `The beta is open to ${n} testers, ${r} spots left. Your beta data carries over to the full release.`,
+    betaOpen: 'This is a beta. Your data carries over to the full release.',
+    betaPaused: 'Sign-ups are paused for now. Thanks for your interest.',
     foundingTitle: '🦫 Founding member perk: use the app on 5 days during the beta, get 1 year of full access free after launch',
     foundingTerms: [
       'Any day you open the app or add a record counts. Days need not be in a row; each day counts once',
@@ -134,6 +138,8 @@ const TEXT = {
     haveAccount: 'すでにアカウントをお持ちの方',
     betaFull: (n) => `ベータ版の募集枠 ${n} 名は満員になりました。ご関心ありがとうございます。`,
     betaInfo: (n, r) => `ベータ版は ${n} 名まで参加できます（残り ${r} 名）。ベータ期間中のデータは正式版にそのまま引き継がれます。`,
+    betaOpen: 'ベータ版です。データは正式版にそのまま引き継がれます。',
+    betaPaused: '現在、新規登録を一時停止しています。ご関心ありがとうございます。',
     foundingTitle: '🦫 創設メンバー特典：ベータ期間中に 5 日使うと、正式リリース後に全機能を 1 年間プレゼント',
     foundingTerms: [
       'アプリを開いた日、記録した日がカウントされます。連続でなくてもよく、同じ日は 1 回だけ数えます',

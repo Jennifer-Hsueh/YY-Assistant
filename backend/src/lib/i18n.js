@@ -88,6 +88,8 @@ const EN = {
   '登入失敗，請稍後再試': 'Could not log in. Please try again later.',
   '目前密碼不正確': 'Current password is incorrect',
   '目前測試名額已滿，謝謝你的關注': 'All beta spots are taken. Thanks for your interest.',
+  '目前名額已滿，謝謝你的關注': 'All spots are taken. Thanks for your interest.',
+  '目前暫停開放註冊，謝謝你的關注': 'Sign-ups are paused for now. Thanks for your interest.',
   '管理員帳號不能從 App 刪除,請先在後台改為一般使用者': 'Admin accounts cannot be deleted in the app. Change the role to user in the admin site first.',
   '處理失敗，請稍後再試': 'Something went wrong. Please try again later.',
   '註冊失敗，請稍後再試': 'Could not sign up. Please try again later.',

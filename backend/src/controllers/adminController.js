@@ -276,6 +276,7 @@ async function updateBetaSettings(req, res) {
       updates.limit = n;
     }
     if (b.open !== undefined) updates.open = !!b.open;
+    if (b.limit_on !== undefined) updates.limit_on = !!b.limit_on;
     if (b.active !== undefined) updates.active = !!b.active;
     if (b.ends_at !== undefined) {
       if (b.ends_at === null || b.ends_at === '') updates.ends_at = null;
@@ -414,11 +415,12 @@ async function markFounding(req, res) {
     return fail(res, 'markFounding', err, '標記失敗');
   }
 }
-// 正式上線後才能發放(一年從發放日起算)
+// 發放一年全功能給創始會員(一年從發放日起算;batch158 起不用先結束測試版)
+// 第一次發放後創始會員資格截止:每天的排程不再自動標記新的人
 async function grantFounding(req, res) {
   try {
-    if ((await beta.betaStatus()).active) return res.status(400).json({ error: '請先結束測試版(正式上線)再發放' });
     const r = await founding.grantAll(req.user.id, forgetUserStatus);
+    await beta.setBeta({ founding_closed: true });
     return res.json({ ...r, founding: await founding.stats() });
   } catch (err) {
     return fail(res, 'grantFounding', err, '發放失敗(已發放的部分會保留,可再按一次補發)');

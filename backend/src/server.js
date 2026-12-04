@@ -103,7 +103,7 @@ app.get('/cron/recurring', async (req, res) => {
     let founding;
     try {
       const b = await require('./lib/beta').betaStatus();
-      founding = b.active ? await require('./lib/founding').markEligible() : { skipped: 'beta_ended' };
+      founding = b.active && !b.founding_closed ? await require('./lib/founding').markEligible() : { skipped: b.founding_closed ? 'founding_closed' : 'beta_ended' };
       if (founding.marked) console.log(`[cron/founding] 新標記 ${founding.marked} 位創始會員`);
     } catch (err) {
       console.error('[cron/founding]', err);
@@ -150,8 +150,8 @@ app.get('/cron/backup', async (req, res) => {
 // 公開:測試名額(入口頁、註冊頁顯示)
 app.get('/api/public/beta', async (req, res) => {
   try {
-    const { active, limit, used, remaining, full, ends_at } = await require('./lib/beta').betaStatus();
-    res.json({ beta: { active, limit, used, remaining, full, ends_at } });
+    const { active, limit, used, remaining, full, ends_at, limit_on, open, founding_closed } = await require('./lib/beta').betaStatus();
+    res.json({ beta: { active, limit, used, remaining, full, ends_at, limit_on, open, founding_closed } });
   } catch (err) {
     console.error('[public.beta]', err);
     res.status(500).json({ error: 'Failed to load beta status' });

@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-04', short: ['註冊名額調整', 'Sign-up limit update'], detail: ['測試版繼續，註冊不再固定 50 人上限。', 'The beta continues; sign-ups are no longer capped at 50.'] },
   { date: '2026-12-04', short: ['手機版新樹屋', 'New phone room'], detail: ['手機版小河狸的家換成新的單間樹屋，小河狸一樣會走路、吃魚、清蜘蛛網。', 'The phone version of Beaver’s home is a new single-room treehouse with all the same care features.'] },
   { date: '2026-12-04', short: ['小河狸走到東西旁邊', 'Beaver walks to things'], detail: ['點房間裡的東西，小河狸會走到旁邊；好幾天沒來時，牠會在房間裡來回走等你。', 'Tap something in the room and Beaver walks over; after days away, it paces the room waiting for you.'] },
   { date: '2026-12-04', short: ['小河狸走路更自然', 'Smoother walking'], detail: ['小河狸換上新的走路動作，左右腳交替，不再同手同腳。', 'Beaver has a new walk cycle with alternating steps.'] },

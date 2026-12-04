@@ -4,7 +4,9 @@ const supabase = require('../config/supabase');
 // - active:是否仍在測試期間(關掉 = 正式上線,不再顯示測試版標籤、不限名額)
 // - limit / open:測試名額上限、是否開放註冊(人數不含管理員)
 // - ends_at:測試結束日(YYYY-MM-DD;空白 = 尚未決定)
-const DEFAULT = { active: true, limit: 50, open: true, ends_at: null };
+// - limit_on:要不要限制名額(batch158;關掉 = 不限人數,測試版標籤照樣顯示)
+// - founding_closed:創始會員資格截止(第一次「發放一年全功能」後自動打開,之後不再自動標記)
+const DEFAULT = { active: true, limit: 50, open: true, ends_at: null, limit_on: true, founding_closed: false };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 let cache = null;
 let cachedAt = 0;
@@ -15,6 +17,8 @@ function normalize(v = {}) {
     limit: Number.isInteger(v.limit) && v.limit > 0 ? v.limit : DEFAULT.limit,
     open: v.open !== undefined ? !!v.open : DEFAULT.open,
     ends_at: typeof v.ends_at === 'string' && DATE_RE.test(v.ends_at) ? v.ends_at : null,
+    limit_on: v.limit_on !== undefined ? !!v.limit_on : DEFAULT.limit_on,
+    founding_closed: !!v.founding_closed,
   };
 }
 
@@ -44,8 +48,9 @@ async function countMembers() {
 
 async function betaStatus() {
   const [beta, used] = await Promise.all([getBeta(), countMembers()]);
-  const remaining = Math.max(0, beta.limit - used);
-  return { ...beta, used, remaining, full: beta.active && (!beta.open || remaining === 0) };
+  const remaining = beta.limit_on ? Math.max(0, beta.limit - used) : null;
+  // 暫停註冊,或有限制名額且已額滿:不能註冊(不管是不是測試期間)
+  return { ...beta, used, remaining, full: !beta.open || (beta.limit_on && remaining === 0) };
 }
 
 async function setBeta(updates) {

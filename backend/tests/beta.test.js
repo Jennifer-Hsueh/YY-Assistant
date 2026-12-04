@@ -104,5 +104,15 @@ const call = async (fn, { user = 'admin', body = {}, params = {} } = {}) => {
   r = await call(adm.updateBetaSettings, { body: { open: true } });
   r = await call(a.register, { body: { email: 'c@x.com', password: '12345678', accept_terms: true } }); ok(r.status === 201, 'reopen allows');
   r = await call(adm.updateBetaSettings, { body: { limit: 0 } }); ok(r.status === 400, 'limit 0 rejected');
+  // batch158:取消名額限制 → 超過上限也能註冊,測試版仍在
+  r = await call(adm.updateBetaSettings, { body: { limit: 1, limit_on: false } });
+  ok(!r.json.beta.full && r.json.beta.remaining === null && r.json.beta.active, 'limit off: not full, still beta');
+  r = await call(a.register, { body: { email: 'd@x.com', password: '12345678', accept_terms: true } }); ok(r.status === 201, 'limit off allows over limit');
+  r = await call(adm.updateBetaSettings, { body: { open: false } });
+  r = await call(a.register, { body: { email: 'e@x.com', password: '12345678', accept_terms: true } }); ok(r.status === 403 && r.json.error.includes('暫停'), 'paused still blocks when limit off');
+  r = await call(adm.updateBetaSettings, { body: { open: true, limit_on: true } }); ok(r.json.beta.full, 'limit back on: full again');
+  // 不結束測試版也能發放創始會員,發放後資格截止
+  r = await call(adm.grantFounding); ok(r.status === 200, 'grant works during beta');
+  ok((await betaStatus()).founding_closed === true, 'founding closed after grant');
   console.log(fails ? 'FAILED ' + fails : 'ALL OK');
 })();

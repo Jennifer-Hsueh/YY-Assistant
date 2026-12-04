@@ -56,13 +56,13 @@ export default function Register() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {full && <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{A.betaFull(beta.limit)}</p>}
+            {full && <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">{beta.open === false ? A.betaPaused : A.betaFull(beta.limit)}</p>}
             {!full && beta?.active && (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                {A.betaInfo(beta.limit, beta.remaining)}
+                {beta.limit_on === false ? A.betaOpen : A.betaInfo(beta.limit, beta.remaining)}
               </p>
             )}
-            {!full && beta?.active && (
+            {!full && beta?.active && !beta.founding_closed && (
               <div className="rounded-md px-3 py-2.5" style={{ background: 'var(--secondary)' }}>
                 <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>{A.foundingTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-muted-foreground">

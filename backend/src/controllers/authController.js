@@ -55,7 +55,7 @@ async function register(req, res) {
     // 測試版名額已滿(或暫停開放註冊)
     const beta = await betaStatus();
     if (beta.full) {
-      return res.status(403).json({ error: '目前測試名額已滿，謝謝你的關注', code: 'BETA_FULL' });
+      return res.status(403).json({ error: beta.open ? '目前名額已滿，謝謝你的關注' : '目前暫停開放註冊，謝謝你的關注', code: 'BETA_FULL' });
     }
 
     const password_hash = await bcrypt.hash(password, SALT_ROUNDS);

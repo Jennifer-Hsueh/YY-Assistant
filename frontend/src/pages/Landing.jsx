@@ -21,6 +21,8 @@ const COPY = {
     ctaFull: '測試名額已滿',
     betaLine: (limit, remaining) => `測試版・目前開放 ${limit} 位測試者，還有 ${remaining} 個名額`,
     betaFullLine: (limit) => `${limit} 位測試名額已滿，謝謝你的關注`,
+    betaOpenLine: '測試版・歡迎註冊使用',
+    betaPausedLine: '目前暫停開放註冊，謝謝你的關注',
     foundingLine: '🦫 測試期間使用滿 5 天，正式上線後送你一年全功能',
     cover: { kicker: 'A NOTEBOOK FOR EVERY DAY', title: ['YY', '手帳'], tag: ['把每一天，', '好好收進一本書裡'], by: '歪歪手帳', open: '翻開 →', aria: '翻開這本書' },
     prev: '← 上一頁',
@@ -94,6 +96,8 @@ const COPY = {
     ctaFull: 'Beta is full',
     betaLine: (limit, remaining) => `Beta: open to ${limit} testers, ${remaining} spots left`,
     betaFullLine: (limit) => `All ${limit} beta spots are taken. Thanks for your interest`,
+    betaOpenLine: 'Beta: sign-ups are open',
+    betaPausedLine: 'Sign-ups are paused for now. Thanks for your interest',
     foundingLine: '🦫 Use it on 5 days during the beta, get 1 year of full access free after launch',
     cover: { kicker: 'A NOTEBOOK FOR EVERY DAY', title: ['YY', 'Assistant'], tag: ['Every day,', 'kept neatly in a book'], by: 'YY Assistant', open: 'Open →', aria: 'Open this book' },
     prev: '← Previous',
@@ -167,6 +171,8 @@ const COPY = {
     ctaFull: 'ベータ版は満員です',
     betaLine: (limit, remaining) => `ベータ版：${limit} 名まで参加できます（残り ${remaining} 名）`,
     betaFullLine: (limit) => `ベータ版の募集枠 ${limit} 名は満員になりました。ご関心ありがとうございます`,
+    betaOpenLine: 'ベータ版：登録受付中',
+    betaPausedLine: '現在、新規登録を一時停止しています。ご関心ありがとうございます',
     foundingLine: '🦫 ベータ期間中に 5 日使うと、正式リリース後に全機能を 1 年間プレゼント',
     cover: { kicker: 'A NOTEBOOK FOR EVERY DAY', title: ['YY', '手帳'], tag: ['毎日を、', '一冊の本にていねいに'], by: 'YY手帳', open: 'ひらく →', aria: 'この本をひらく' },
     prev: '← 前へ',
@@ -483,8 +489,8 @@ export default function Landing() {
 
       {beta?.active && (
         <div ref={betaRef} className="yb-beta">
-          <div>{full ? T.betaFullLine(beta.limit) : T.betaLine(beta.limit, beta.remaining)}</div>
-          {!full && <div>{T.foundingLine}</div>}
+          <div>{beta.open === false ? T.betaPausedLine : full ? T.betaFullLine(beta.limit) : beta.limit_on === false ? T.betaOpenLine : T.betaLine(beta.limit, beta.remaining)}</div>
+          {!full && !beta.founding_closed && <div>{T.foundingLine}</div>}
         </div>
       )}
 
