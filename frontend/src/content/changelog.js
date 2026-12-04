@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-04', short: ['手機＋改成用說的', 'Speak to add on phones'], detail: ['手機按＋先選記帳、行事曆或待辦記事，接著直接說話，欄位自動填好再確認。', 'On phones, + lets you pick ledger, calendar or to-do, then speak; fields fill in for you to confirm.'] },
   { date: '2026-12-04', short: ['介紹書換新裝', 'Intro book refresh'], detail: ['介紹網站換成清新配色，可以在左邊選 5 種顏色；封面、封底變成小河狸的小紙條，每頁都有小河狸和塗鴉。', 'The intro site has a fresh look with 5 color choices on the left; the covers are notes from Beaver, with Beaver and doodles on every page.'] },
   { date: '2026-12-04', short: ['日期時間用滑的', 'Scroll to pick dates'], detail: ['手機上點日期或時間，會跳出上下滑動的滾輪，按「今天」「現在」一鍵跳回。', 'On phones, dates and times open a scroll wheel with Today and Now buttons.'] },
   { date: '2026-12-04', short: ['介紹網站更新', 'Intro site updated'], detail: ['介紹書加上用說的記帳、計算機、新的月刊、照顧小河狸與貼圖回應，截圖全部重拍。', 'The intro book now covers voice entry, the calculator, new monthly books, caring for Beaver and sticker replies, with fresh screenshots.'] },

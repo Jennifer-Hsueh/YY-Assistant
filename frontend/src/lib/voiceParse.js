@@ -235,3 +235,120 @@ export function parseSpoken(input, { categories = [], accounts = [], now = new D
   }
   return out;
 }
+
+// ── 行程(batch162):說「明天下午三點到五點跟小美喝咖啡，提前半小時提醒」→ 標題、日期、時間、結束時間、提醒 ──
+// 行程多半是未來的事,日期往後找(和記帳相反)
+function findFutureDate(text, now) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const rel = [
+    [/大後天|大后天|しあさって/, 3], [/後天|后天|明後日|あさって/, 2], [/明天|明日|明早|明晚|tomorrow/i, 1], [/今天|今日|今晚|今夜|today|tonight/i, 0],
+  ];
+  for (const [re, n] of rel) {
+    const m = text.match(re);
+    if (m) return { date: ymd(addDays(today, n)), raw: m[0] };
+  }
+  let m = text.match(/(下下|下|這|这|本)?(?:個)?(?:週|周|星期|禮拜|礼拜)([一二三四五六日天])/);
+  if (m) {
+    const target = WEEK[m[2]];
+    const mondayIdx = (d) => (d + 6) % 7;
+    let diff = mondayIdx(target) - mondayIdx(today.getDay());
+    if (m[1] === '下') diff += 7;
+    else if (m[1] === '下下') diff += 14;
+    else if (!m[1] && diff < 0) diff += 7; // 只說「週一」且已過:下週一
+    return { date: ymd(addDays(today, diff)), raw: m[0] };
+  }
+  m = text.match(/(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)/i);
+  if (m) {
+    let diff = WEEK_EN[m[2].toLowerCase()] - today.getDay();
+    if (diff <= 0) diff += 7;
+    if (m[1] && diff < 7 && diff > 0 && false) diff += 7;
+    return { date: ymd(addDays(today, diff)), raw: m[0] };
+  }
+  m = text.match(new RegExp(`(\\d{1,2}|${CN_NUM})\\s*月\\s*(\\d{1,2}|${CN_NUM})\\s*(?:日|號|号)?`))
+    || text.match(/(?<![\d.:])(\d{1,2})\/(\d{1,2})(?![\d/])/);
+  if (m) {
+    const mo = /\d/.test(m[1]) ? Number(m[1]) : cnToNumber(m[1]);
+    const d = /\d/.test(m[2]) ? Number(m[2]) : cnToNumber(m[2]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      let y = today.getFullYear();
+      if (new Date(y, mo - 1, d) < today) y += 1; // 已經過了:明年
+      return { date: ymd(new Date(y, mo - 1, d)), raw: m[0] };
+    }
+  }
+  m = text.match(new RegExp(`(\\d{1,2}|${CN_NUM})\\s*(?:號|号)`));
+  if (m) {
+    const d = /\d/.test(m[1]) ? Number(m[1]) : cnToNumber(m[1]);
+    if (d >= 1 && d <= 31) {
+      let dt = new Date(today.getFullYear(), today.getMonth(), d);
+      if (dt < today) dt = new Date(today.getFullYear(), today.getMonth() + 1, d);
+      return { date: ymd(dt), raw: m[0] };
+    }
+  }
+  return { date: ymd(today), raw: '' };
+}
+
+// 時間:下午三點半、3點15分、15:30、晚上7點、3pm、午後3時
+const PERIOD = '(凌晨|清晨|早上|上午|早|中午|下午|傍晚|晚上|晚|夜裡|午前|午後|朝|夜)?';
+const NUM = `(\\d{1,2}|${CN_NUM})`;
+const TIME_RE = new RegExp(`${PERIOD}\\s*(?:${NUM}\\s*[點点時时](?:\\s*(半|${NUM})\\s*分?)?|(\\d{1,2}):(\\d{2}))|(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)`, 'gi');
+function toNum(s) { return s == null ? null : /\d/.test(s) ? Number(s) : cnToNumber(s); }
+function readTime(m, prevPeriod) {
+  let h; let mi = 0; let period = m[1] || prevPeriod || '';
+  if (m[2] != null) { h = toNum(m[2]); mi = m[3] === '半' ? 30 : toNum(m[4] ?? m[3]) || 0; }
+  else if (m[5] != null) { h = Number(m[5]); mi = Number(m[6]); }
+  else { h = Number(m[7]); mi = Number(m[8] || 0); period = /p/i.test(m[9]) ? 'pm' : 'am'; }
+  if (h == null || Number.isNaN(h) || h > 24 || mi > 59) return null;
+  if (/下午|傍晚|晚上|晚|夜裡|午後|夜|pm/i.test(period) && h < 12) h += 12;
+  if (/中午/.test(period) && h < 6) h += 12;
+  if (/凌晨|am/i.test(period) && h === 12) h = 0;
+  if (h === 24) h = 0;
+  return { time: `${pad(h)}:${pad(mi)}`, period };
+}
+
+export function parseEventSpoken(input, { now = new Date() } = {}) {
+  const text = String(input || '').trim();
+  const out = { title: '', date: ymd(now), time: '', end_time: '', remind: 'none', note: '' };
+  if (!text) return out;
+  let rest = text;
+
+  // 提醒:提前半小時／前一天／10 分鐘前提醒我
+  const rm = rest.match(new RegExp(`(?:提前|前)?\\s*(半|${NUM})?\\s*(個)?\\s*(小時|鐘頭|分鐘|分|天)?\\s*(?:前)?\\s*(?:提醒|通知)我?|remind me(?: (\\d+) (minutes?|hours?|days?) before)?`, 'i'));
+  if (rm) {
+    const n = rm[1] === '半' ? 0.5 : toNum(rm[1]);
+    const unit = rm[4] || rm[6] || '';
+    let min = null;
+    if (/天|day/i.test(unit)) min = 1440;
+    else if (/小時|鐘頭|hour/i.test(unit)) min = Math.round((n || 1) * 60);
+    else if (/分|minute/i.test(unit)) min = n || (rm[5] ? Number(rm[5]) : 10);
+    else if (rm[5]) min = Number(rm[5]) * (/hour/i.test(rm[6]) ? 60 : /day/i.test(rm[6]) ? 1440 : 1);
+    const opts = [0, 10, 30, 60, 1440];
+    out.remind = min == null ? '10' : String(opts.reduce((a, b) => (Math.abs(b - min) < Math.abs(a - min) ? b : a)));
+    rest = rest.replace(rm[0], ' ');
+  }
+
+  const dt = findFutureDate(rest, now);
+  out.date = dt.date;
+  if (dt.raw) rest = rest.replace(dt.raw, ' ');
+
+  const times = [...rest.matchAll(TIME_RE)];
+  if (times[0]) {
+    const a = readTime(times[0]);
+    if (a) { out.time = a.time; rest = rest.replace(times[0][0], ' '); }
+    if (times[1] && a) {
+      const b = readTime(times[1], a.period);
+      if (b) { out.end_time = b.time < out.time && !times[1][1] && Number(b.time.slice(0, 2)) < 12 ? `${pad(Number(b.time.slice(0, 2)) + 12)}${b.time.slice(2)}` : b.time; rest = rest.replace(times[1][0], ' '); }
+    }
+  }
+
+  // 標題:拿掉時間之間的「到」等連接詞,以及開頭的「記得、我要、有個…」;中間的字不動(「有氧課」「報到」照留)
+  let title = ` ${rest} `.replace(/[，,。.!！?？、]/g, ' ').replace(/\s(到|至|～|~|-|—|から|まで|to|until)\s/gi, ' ').replace(/\s+/g, ' ').trim();
+  const LEAD = /^(提醒我|請|幫我|記得|记得|我要去|我要|要去|要|有個|有一個|有|行程是|安排|在|跟我|at|on|from)\s*/i;
+  for (let k = 0; k < 4 && LEAD.test(title); k += 1) title = title.replace(LEAD, '');
+  out.title = title.replace(/^(に|は|を)\s*/, '').slice(0, 60);
+  return out;
+}
+
+// 待辦記事:原句去掉開頭的「記得」「提醒我」
+export function parseNoteSpoken(input) {
+  return String(input || '').trim().replace(/^(請|幫我)?(記得|记得|提醒我|記一下|记一下|待辦|待办)[：:，,\s]*/, '').slice(0, 2000);
+}

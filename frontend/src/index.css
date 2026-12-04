@@ -751,6 +751,10 @@ input[type="time"] {
 @keyframes room-rain { from { background-position: 0 0; } to { background-position: -6% 100%; } }
 .room-ping { width: 1.6cqw; height: 1.6cqw; min-width: 8px; min-height: 8px; transform: translate(-50%, -150%); border-radius: 9999px; background: #FFD66B; box-shadow: 0 0 0 0 rgba(255, 214, 107, .7); animation: room-ping 2.2s ease-out infinite; }
 @keyframes room-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 214, 107, .7); } 80%, 100% { box-shadow: 0 0 0 10px rgba(255, 214, 107, 0); } }
+/* batch162 語音快捷鍵:錄音中的麥克風 */
+.qa-mic-on { animation: qa-mic 1.4s ease-out infinite; }
+@keyframes qa-mic { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--destructive) 45%, transparent); } 100% { box-shadow: 0 0 0 22px transparent; } }
+@media (prefers-reduced-motion: reduce) { .qa-mic-on { animation: none; } }
 /* batch160 日期時間滾輪 */
 .wheel-col { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .wheel-col::-webkit-scrollbar { display: none; }
