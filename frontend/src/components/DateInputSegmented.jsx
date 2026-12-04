@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Input } from './ui/input';
+import { WheelDate, useTouch } from './WheelInputs';
 
-export default function DateInputSegmented({ value, onChange, required }) {
+function DateInputSegmentedTyped({ value, onChange, required }) {
   const [year, setYear] = useState('');
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
@@ -58,4 +59,11 @@ export default function DateInputSegmented({ value, onChange, required }) {
       <Input ref={dayRef} type="text" inputMode="numeric" placeholder="日" value={day} onChange={handleDay} onKeyDown={(e) => handleKeyDown(e, 'day')} required={required} className="w-14 text-center" maxLength={2} />
     </div>
   );
+}
+
+// 手機(手指操作)改用上下滑動的滾輪(batch160),電腦照舊打字
+export default function DateInputSegmented(props) {
+  const touch = useTouch();
+  if (touch) return <WheelDate value={props.value} onChange={props.onChange} required={props.required} min={props.min} />;
+  return <DateInputSegmentedTyped {...props} />;
 }

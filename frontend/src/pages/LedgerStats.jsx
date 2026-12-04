@@ -8,6 +8,7 @@ import { Input } from '../components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 import LedgerSubNav from '../components/LedgerSubNav';
 import { Button } from '../components/ui/button';
+import { DateInput } from '../components/WheelInputs';
 
 const TRANSFER = '轉帳';
 const BALANCE_ADJUST = '餘額調整'; // 帳戶餘額調整,不算收支
@@ -181,9 +182,9 @@ export default function LedgerStats() {
               <div className={`space-y-2 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-6 md:space-y-0 ${customOpen ? 'mt-3 md:mt-0' : 'hidden'}`}>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <Input type="date" value={filters.from} onChange={(e) => setFilter('from', e.target.value)} className="min-w-0 flex-1" />
+                    <DateInput value={filters.from} onChange={(v) => setFilter('from', v)} className="min-w-0 flex-1" />
                     <span className="text-muted-foreground">~</span>
-                    <Input type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} className="min-w-0 flex-1" />
+                    <DateInput value={filters.to} onChange={(v) => setFilter('to', v)} className="min-w-0 flex-1" />
                   </div>
                   <div className="flex gap-2">
                     <Select value={filters.type} onValueChange={(v) => setFilter('type', v)}>

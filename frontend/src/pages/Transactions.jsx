@@ -16,6 +16,7 @@ import LedgerSubNav from '../components/LedgerSubNav';
 import Categories from './Categories';
 import { useIsDesktop, DESKTOP_QUERY } from '../lib/useIsDesktop';
 import MonthSwitcher from '../components/MonthSwitcher';
+import { DateInput } from '../components/WheelInputs';
 
 function todayLocal() {
   const d = new Date();
@@ -536,7 +537,7 @@ export default function Transactions() {
                     <SelectItem value="income">{t('type_income')}</SelectItem>
                   </SelectContent>
                 </Select>
-                <Input type="date" required className="flex-1" value={form.occurred_at} onChange={(e) => setForm({ ...form, occurred_at: e.target.value })} />
+                <DateInput required className="flex-1" value={form.occurred_at} onChange={(v) => setForm({ ...form, occurred_at: v })} />
               </div>
               <div className="flex flex-wrap gap-2">
                 <Select
@@ -710,11 +711,11 @@ function TxSearchBlock({ t, filters, setFilters, accounts, categories, hasFilter
         <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
           <div>
             <span className={label}>{t('search_date_from')}</span>
-            <Input type="date" value={filters.from} onChange={(e) => set('from')(e.target.value)} />
+            <DateInput value={filters.from} onChange={(v) => set('from')(v)} />
           </div>
           <div>
             <span className={label}>{t('search_date_to')}</span>
-            <Input type="date" value={filters.to} onChange={(e) => set('to')(e.target.value)} />
+            <DateInput value={filters.to} onChange={(v) => set('to')(v)} />
           </div>
           <div>
             <span className={label}>{t('search_type')}</span>

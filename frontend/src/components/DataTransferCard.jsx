@@ -8,6 +8,7 @@ import { Card, CardContent } from './ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { downloadBlob, downloadLedgerExcel, readBackupFile } from '../lib/dataTransfer';
 import { LockedArea } from './PlanNotice';
+import { DateInput } from './WheelInputs';
 
 const emptyFilters = { from: '', to: '', type: 'all', account: '', category: '' };
 
@@ -103,11 +104,11 @@ export default function DataTransferCard({ t }) {
             <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
               <div>
                 <span className={label}>{t('search_date_from')}</span>
-                <Input type="date" value={filters.from} onChange={(e) => setFilter('from')(e.target.value)} />
+                <DateInput value={filters.from} onChange={(v) => setFilter('from')(v)} />
               </div>
               <div>
                 <span className={label}>{t('search_date_to')}</span>
-                <Input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilter('to')(e.target.value)} />
+                <DateInput value={filters.to} min={filters.from || undefined} onChange={(v) => setFilter('to')(v)} />
               </div>
               <Select value={filters.type} onValueChange={setFilter('type')}>
                 <SelectTrigger><SelectValue /></SelectTrigger>

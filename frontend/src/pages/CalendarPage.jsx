@@ -18,6 +18,7 @@ import Categories from './Categories';
 import MonthSwitcher from '../components/MonthSwitcher';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ymd, occurrencesBetween, occurrenceTimes } from '../lib/recurrence';
+import { DateInput, TimeInput } from '../components/WheelInputs';
 
 // 行程日期一律用本地時間(台灣早上 8 點前的行程,UTC 日期會是前一天)
 const localKey = (iso) => ymd(new Date(iso));
@@ -423,11 +424,11 @@ export default function CalendarPage() {
           <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
             <div>
               <span className="mb-1 block text-xs text-muted-foreground">{t('search_date_from')}</span>
-              <Input type="date" value={filters.from} onChange={(e) => setFilter('from')(e.target.value)} />
+              <DateInput value={filters.from} onChange={(v) => setFilter('from')(v)} />
             </div>
             <div>
               <span className="mb-1 block text-xs text-muted-foreground">{t('search_date_to')}</span>
-              <Input type="date" value={filters.to} onChange={(e) => setFilter('to')(e.target.value)} />
+              <DateInput value={filters.to} onChange={(v) => setFilter('to')(v)} />
             </div>
             <div className="col-span-2">
               <span className="mb-1 block text-xs text-muted-foreground">{t('cal_search_by_category')}</span>
@@ -708,14 +709,14 @@ export default function CalendarPage() {
               <Input type="text" placeholder={t('cal_title_placeholder')} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               <div className="flex gap-2">
                 <DateInputSegmented value={form.date} onChange={(v) => setForm({ ...form, date: v, end_date: form.end_date > v ? form.end_date : '' })} required />
-                <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className="w-28" />
+                <TimeInput value={form.time} onChange={(v) => setForm({ ...form, time: v })} className="w-28" />
                 
               </div>
               <div>
                 <p className="mb-1 text-xs text-muted-foreground">{t('cal_end')}</p>
                 <div className="flex gap-2">
-                  <DateInputSegmented value={form.end_date || form.date} onChange={(v) => setForm({ ...form, end_date: v })} />
-                  <Input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className="w-28" />
+                  <DateInputSegmented value={form.end_date || form.date} min={form.date || undefined} onChange={(v) => setForm({ ...form, end_date: v })} />
+                  <TimeInput value={form.end_time} onChange={(v) => setForm({ ...form, end_time: v })} className="w-28" />
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -851,14 +852,14 @@ export default function CalendarPage() {
                 <Input type="text" placeholder={t('cal_title_placeholder')} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
                 <div className="flex gap-2">
                   <DateInputSegmented value={form.date} onChange={(v) => setForm({ ...form, date: v, end_date: form.end_date > v ? form.end_date : '' })} required />
-                  <Input type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className="w-28" />
+                  <TimeInput value={form.time} onChange={(v) => setForm({ ...form, time: v })} className="w-28" />
                   
                 </div>
                 <div>
                   <p className="mb-1 text-xs text-muted-foreground">{t('cal_end')}</p>
                   <div className="flex gap-2">
-                    <DateInputSegmented value={form.end_date || form.date} onChange={(v) => setForm({ ...form, end_date: v })} />
-                    <Input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className="w-28" />
+                    <DateInputSegmented value={form.end_date || form.date} min={form.date || undefined} onChange={(v) => setForm({ ...form, end_date: v })} />
+                    <TimeInput value={form.end_time} onChange={(v) => setForm({ ...form, end_time: v })} className="w-28" />
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

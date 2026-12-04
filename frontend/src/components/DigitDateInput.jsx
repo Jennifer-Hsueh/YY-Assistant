@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Input } from './ui/input';
+import { WheelDate, useTouch } from './WheelInputs';
 
 // 直接輸入數字的日期欄位:8 碼 20200101 → 2020/01/01;noYear 時 4 碼 0101 → 01/01
 // 對外的值:完整日期 'YYYY-MM-DD'(noYear 用 2000 年代表),還沒打完或不合法時是 ''
@@ -20,7 +21,7 @@ function toValue(digits, noYear) {
 }
 const fromValue = (v, noYear) => (v ? (noYear ? v.slice(5).replace('-', '') : v.replace(/-/g, '')) : '');
 
-export default function DigitDateInput({ value, onChange, noYear = false, ...props }) {
+function DigitDateInputTyped({ value, onChange, noYear = false, ...props }) {
   const [digits, setDigits] = useState(fromValue(value, noYear));
   // 外部改了值(例如換編輯對象)才同步;打字到一半時外部值是 '',不要清掉
   useEffect(() => {
@@ -42,4 +43,11 @@ export default function DigitDateInput({ value, onChange, noYear = false, ...pro
       }}
     />
   );
+}
+
+// 手機(手指操作)改用上下滑動的滾輪(batch160),電腦照舊打字
+export default function DigitDateInput(props) {
+  const touch = useTouch();
+  if (touch) return <WheelDate value={props.value} onChange={props.onChange} noYear={props.noYear} required={props.required} disabled={props.disabled} min={props.min} max={props.max} className={props.className} />;
+  return <DigitDateInputTyped {...props} />;
 }

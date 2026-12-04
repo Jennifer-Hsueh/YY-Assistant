@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 import NoteCheck from '../components/NoteCheck';
+import { DateInput } from '../components/WheelInputs';
 
 const emptyFilters = { q: '', status: 'all', from: '', to: '' };
 const SEG = 'flex-1 rounded-md px-2 py-1.5 transition-colors';
@@ -213,11 +214,11 @@ export default function Notes() {
             <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
               <div>
                 <span className="mb-1 block text-xs text-muted-foreground">{t('search_date_from')}</span>
-                <Input type="date" value={filters.from} onChange={(e) => setFilter('from')(e.target.value)} />
+                <DateInput value={filters.from} onChange={(v) => setFilter('from')(v)} />
               </div>
               <div>
                 <span className="mb-1 block text-xs text-muted-foreground">{t('search_date_to')}</span>
-                <Input type="date" value={filters.to} onChange={(e) => setFilter('to')(e.target.value)} />
+                <DateInput value={filters.to} onChange={(v) => setFilter('to')(v)} />
               </div>
             </div>
           </div>

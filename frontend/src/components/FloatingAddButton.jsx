@@ -15,6 +15,7 @@ import { parseSpoken, rememberCategory } from '../lib/voiceParse';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { ymd } from '../lib/recurrence';
 import { REMIND_TIMED, REMIND_ALL_DAY, normalizeRemind, remindMinutes, endAtIso } from '../lib/eventRemind';
+import { DateInput, TimeInput } from './WheelInputs';
 
 // 快速新增:任何頁面右下角的 +,可記一筆帳、新增行程或一筆待辦記事(存到墨箋絮語)
 // 存好後發出 'yy:data-changed',讓目前頁面重新載入資料
@@ -202,7 +203,7 @@ export default function FloatingAddButton() {
                 </div>
                 <div className="flex gap-2">
                   <Input placeholder={t('tx_note_placeholder')} value={tx.note} onChange={(e) => setTx({ ...tx, note: e.target.value })} className="min-w-0 flex-[2]" />
-                  <Input type="date" value={tx.date} onChange={(e) => setTx({ ...tx, date: e.target.value })} className="min-w-0 flex-1" required />
+                  <DateInput value={tx.date} onChange={(v) => setTx({ ...tx, date: v })} className="min-w-0 flex-1" required />
                 </div>
                 <Button type="submit" className="w-full" disabled={saving || !(Number(tx.amount) > 0)}>{t('tx_add_record')}</Button>
               </form>
@@ -210,13 +211,13 @@ export default function FloatingAddButton() {
               <form onSubmit={saveEv} className="space-y-2">
                 <Input autoFocus placeholder={t('cal_title_placeholder')} value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} required />
                 <div className="flex gap-2">
-                  <Input type="date" value={ev.date} onChange={(e) => setEv({ ...ev, date: e.target.value, end_date: ev.end_date > e.target.value ? ev.end_date : '' })} className="min-w-0 flex-1" required />
-                  <Input type="time" value={ev.time} onChange={(e) => setEv({ ...ev, time: e.target.value })} className="w-32" />
+                  <DateInput value={ev.date} onChange={(v) => setEv({ ...ev, date: v, end_date: ev.end_date > v ? ev.end_date : '' })} className="min-w-0 flex-1" required />
+                  <TimeInput value={ev.time} onChange={(v) => setEv({ ...ev, time: v })} className="w-32" />
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="w-9 shrink-0 text-xs text-muted-foreground">{t('cal_end')}</span>
-                  <Input type="date" value={ev.end_date || ev.date} min={ev.date || undefined} onChange={(e) => setEv({ ...ev, end_date: e.target.value })} className="min-w-0 flex-1" />
-                  <Input type="time" value={ev.end_time} onChange={(e) => setEv({ ...ev, end_time: e.target.value })} className="w-32" />
+                  <DateInput value={ev.end_date || ev.date} min={ev.date || undefined} onChange={(v) => setEv({ ...ev, end_date: v })} className="min-w-0 flex-1" />
+                  <TimeInput value={ev.end_time} onChange={(v) => setEv({ ...ev, end_time: v })} className="w-32" />
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">🔔 {t('cal_remind')}</span>

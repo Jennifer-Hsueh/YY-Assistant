@@ -1,5 +1,6 @@
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { Input } from './ui/input';
+import { DateInput } from './WheelInputs';
 
 // 循環頻率欄位:每月(1–31、最後一天)/ 每週(星期幾)/ 每年(日期)
 export default function RecurrenceFields({ form, setForm, t }) {
@@ -38,7 +39,7 @@ export default function RecurrenceFields({ form, setForm, t }) {
           </Select>
         )}
         {form.frequency === 'yearly' && (
-          <Input type="date" required value={form.yearly_date} onChange={(e) => set({ yearly_date: e.target.value })} className="min-w-0 flex-1" />
+          <DateInput required value={form.yearly_date} onChange={(v) => set({ yearly_date: v })} className="min-w-0 flex-1" />
         )}
       </div>
     </div>

@@ -12,6 +12,7 @@ import AmountInput from '../components/AmountInput';
 import { Card, CardContent } from '../components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 import LedgerSubNav from '../components/LedgerSubNav';
+import { DateInput } from '../components/WheelInputs';
 
 const emptyForm = { kind: 'expense', title: '', amount: '', ...emptyRecurrence, reminder_method: 'push', account_id: '', category: '', end_date: '' };
 
@@ -269,7 +270,7 @@ export default function RecurringMoney() {
                   <div className="space-y-2 border-t border-border px-3 pb-3 pt-2 text-sm">
                     <label className="text-xs text-muted-foreground">{t('rec_reactivate_date')}</label>
                     <div className="flex gap-2">
-                      <Input type="date" value={reactivateDate} min={today} onChange={(e) => setReactivateDate(e.target.value)} className="min-w-0 flex-1" />
+                      <DateInput value={reactivateDate} min={today} onChange={(v) => setReactivateDate(v)} className="min-w-0 flex-1" />
                       <Button size="sm" onClick={() => confirmReactivate(item)} disabled={!reactivateDate}>{t('rec_reactivate')}</Button>
                       <Button size="sm" variant="outline" onClick={() => setReactivateId(null)}>{t('cancel')}</Button>
                     </div>
@@ -346,7 +347,7 @@ export default function RecurringMoney() {
               </div>
               <div className="space-y-1">
                 <label className="text-xs text-muted-foreground">{t('rec_end_date')}</label>
-                <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+                <DateInput value={form.end_date} onChange={(v) => setForm({ ...form, end_date: v })} />
               </div>
               {actionMode === 'edit' && activeId ? (
                 confirmDelete ? (

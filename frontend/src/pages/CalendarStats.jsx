@@ -6,6 +6,7 @@ import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 import CalendarSubNav from '../components/CalendarSubNav';
+import { DateInput } from '../components/WheelInputs';
 
 const GRAY = '#9CA3AF';
 
@@ -158,9 +159,9 @@ export default function CalendarStats() {
               <div className={`space-y-2 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-6 md:space-y-0 ${customOpen ? 'mt-3 md:mt-0' : 'hidden'}`}>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <Input type="date" value={filters.from} onChange={(e) => setFilter('from', e.target.value)} className="min-w-0 flex-1" />
+                    <DateInput value={filters.from} onChange={(v) => setFilter('from', v)} className="min-w-0 flex-1" />
                     <span className="text-muted-foreground">~</span>
-                    <Input type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} className="min-w-0 flex-1" />
+                    <DateInput value={filters.to} onChange={(v) => setFilter('to', v)} className="min-w-0 flex-1" />
                   </div>
                   <div className="flex gap-2">
                     <Select value={filters.category} onValueChange={(v) => setFilter('category', v)}>

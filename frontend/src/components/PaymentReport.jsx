@@ -7,6 +7,7 @@ import { compressImage } from '../lib/imageCompress';
 import { ymd } from '../lib/budget';
 import { Button } from './ui/button';
 import { LegalOverlay } from '../pages/Legal';
+import { DateInput } from './WheelInputs';
 
 // 網頁版「我的方案」:回報匯款 → 管理員核對後開通(App 內不顯示,見 PlanCard)
 const MONTHLY = { adv_a: 69, adv_b: 69, adv_c: 69, full: 109 };
@@ -137,7 +138,7 @@ export default function PaymentReport() {
           <p className="text-sm font-medium">{T.due(priceOf(form.plan, form.addon, form.months))}</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs text-muted-foreground">{T.date}
-              <input type="date" required max={ymd(new Date())} value={form.paid_on} onChange={(e) => setForm({ ...form, paid_on: e.target.value })} className={`${input} mt-1`} />
+              <DateInput required max={ymd(new Date())} value={form.paid_on} onChange={(v) => setForm({ ...form, paid_on: v })} className={`${input} mt-1`} />
             </label>
             <label className="text-xs text-muted-foreground">{T.amount}
               <input type="number" required min="1" inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`${input} mt-1`} />

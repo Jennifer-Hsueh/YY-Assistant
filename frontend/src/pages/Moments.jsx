@@ -10,6 +10,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import MonthSwitcher from '../components/MonthSwitcher';
+import { DateInput } from '../components/WheelInputs';
 
 const CAPTION_MAX = 60;
 const len = (s) => [...s].length;
@@ -115,7 +116,7 @@ export default function Moments() {
         <Card className="mb-4 md:sticky md:top-6">
           <CardContent className="space-y-3 p-4">
             <p className="text-sm font-medium">{t('mo_add_title')}</p>
-            <Input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} />
+            <DateInput value={date} max={today} onChange={(v) => setDate(v || today)} />
             <div className="relative">
               <Input value={caption} onChange={(e) => setCaption([...e.target.value].slice(0, CAPTION_MAX).join(''))} placeholder={t('mo_caption_ph')} className="pr-14" />
               <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">{len(caption)}/{CAPTION_MAX}</span>
