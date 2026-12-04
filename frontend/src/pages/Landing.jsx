@@ -40,7 +40,7 @@ const COPY = {
       run: '序',
       title: '給正在好好過日子的你',
       intro: '這本小手帳裡，有幾樣東西會陪著你：',
-      feats: ['記帳本，看清楚錢花去了哪裡', '行事曆，記住每個約定和紀念日', 'To Do 和小紙條，收下零碎的事和想說的話', '小河狸的家，把心情變成窗外的天氣', '每個月一本書，放進樹屋的書櫃'],
+      feats: ['記帳本，看清楚錢花去了哪裡', '行事曆，記住每個約定和紀念日', 'To Do 和小紙條，收下零碎的事和想說的話', '小河狸的家，照顧小河狸、把心情變成窗外的天氣', '每個月一本書，放進樹屋的書櫃'],
       paras: [
         '不用每天都記得很完整。忙的時候少寫一點，累的時候只選一個今天的心情，這樣就很好了。',
         '在這裡寫下的文章，不會有批評，也不會有責備。開心的、難過的、說不出口的，都可以放心寫下來；在這裡，你可以找到屬於自己的樹洞。',
@@ -48,12 +48,12 @@ const COPY = {
       ],
     },
     chapters: [
-      { run: '第一章', title: '記帳，清清楚楚', paras: ['日常、旅行、家用，可以分成好幾本帳本記。帳戶依銀行排好，總資產一眼看懂；信用卡可以設成「允許負數」。', '設好總預算和分類預算，快超支時會提醒你。房租、訂閱這種每個月固定的，設成循環記帳，時間到自動入帳。', '和家人一起用的話，開一本共同帳本：誰記了哪一筆，一看就知道。'], figs: [['ledger', '記帳列表'], ['shared', '共同帳本']] },
+      { run: '第一章', title: '記帳，清清楚楚', paras: ['日常、旅行、家用，可以分成好幾本帳本記。帳戶依銀行排好，總資產一眼看懂；信用卡可以設成「允許負數」。', '記一筆可以直接用說的：「昨天午餐 120」，金額、日期、分類自動帶好；手機上點金額會跳出計算機。', '設好總預算和分類預算，快超支時會提醒你；房租、訂閱設成循環記帳，時間到自動入帳。', '和家人一起用的話，開一本共同帳本：誰記了哪一筆，一看就知道。'], figs: [['ledger', '記帳列表'], ['shared', '共同帳本']] },
       { run: '第二章', title: '行程與紀念日', paras: ['月曆、週曆都看得清楚，跨好幾天的旅行也排得下。循環行程可以設時間，到了會準時通知你。', '紀念日會倒數、算週年；好友的生日，小河狸會提早提醒。', '全家人的行程，可以放進同一本共用行事曆；共同行程也能邀請好友一起參加。'], figs: [['calendar', '行事曆・月曆檢視']] },
       { run: '第三章', title: 'To Do 與小紙條', paras: ['首頁的「墨箋絮語」是一張隨手的待辦清單：想到什麼就寫一行，按 Enter 新增，做完打個勾。', '「小紙條」是寫給重要的人的一句話，最多 25 個字。對方打開 App 時，紙條會輕輕跳出來；可以回覆、收下，或撕掉。', '「晚餐我買單」、「到家說一聲」，有些話不用長，記得說就好。'], figs: [['home2', '墨箋絮語與小紙條'], ['slip', '收到小紙條']] },
-      { run: '第四章', title: '每個月，一本書', paras: ['每月一號，小河狸把上個月整理成一本月刊：本月概況、行事曆、心情月曆、生活照片，還有你寫下的文章。', '七號以前，挑一張封面、寫一句給這個月的話，它就會定稿，放上你的書櫃。想留下來的話，也可以下載成 A5 的 PDF。', '每年一月，還會多一本年鑑：一整年的收支圓餅圖、十二個月的心情，和寫給自己的話。'], figs: [['bookshelf', '樹屋書櫃']] },
-      { run: '第五章', title: '小河狸的家與日常時光', paras: ['打開小河狸的家，今天的心情會變成窗外的天氣：晴天、陰天，或是下著小雨。', '每天貼一張生活照片、寫一句話，就是「日常時光」。照片會掛在小河狸家的相框裡，也會收進月刊。', '點點牆上的月曆、桌上的待辦、角落的書櫃，看看今天過得怎麼樣。'], figs: [['room', '小河狸的家'], ['moments', '日常時光']] },
-      { run: '第六章', title: '溫柔的小社群', paras: ['在「晴空與雨天」說說今天的心情，會收到小河狸的抱抱和大家的加油；在「微光拾憶」記下生活裡的小確幸。', '每一篇都可以選擇匿名、只給好友看，或只寫給自己。'], figs: [['community', '晴空與雨天']] },
+      { run: '第四章', title: '每個月，一本書', paras: ['每月一號，小河狸把上個月整理成一本月刊：本月概況、行事曆、心情月曆、生活照片，還有你寫下的文章。', '七號以前寫一句給這個月的話，它就會定稿。每個月有自己的封面和書背，封面寫著你的名字和一句溫馨小語；書從小書櫃開始放，放滿了自動換大一點的。也可以下載成 A5 的 PDF。', '每年一月，還會多一本年鑑：一整年的收支圓餅圖、十二個月的心情，和寫給自己的話。'], figs: [['bookshelf', '樹屋書櫃']] },
+      { run: '第五章', title: '小河狸的家與日常時光', paras: ['小河狸住在樹屋裡。牠想吃小魚時頭上會冒出泡泡，點一下就能餵牠；記帳、新增行程拿樹枝，寫筆記、選心情拿棉花糖，樹枝存到 99 枝可以蓋新房間。', '今天的心情會變成窗外的天氣；太久沒來，角落會長蜘蛛網，小河狸會拿樹枝把它掃掉。點地板，牠會走過去。', '每天貼一張生活照片、寫一句話，就是「日常時光」。照片會掛在小河狸家的相框裡，也會收進月刊。'], figs: [['room', '小河狸的家'], ['moments', '日常時光']] },
+      { run: '第六章', title: '溫柔的小社群', paras: ['在「晴空與雨天」說說今天的心情，大家會用 12 張小河狸貼圖抱抱你、幫你加油；在「微光拾憶」記下生活裡的小確幸。', '每一篇都可以選擇匿名、只給好友看，或只寫給自己。用暱稱發文時，喜歡你文章的人可以點你的名字加好友。'], figs: [['community', '晴空與雨天']] },
     ],
     plans: {
       run: '附錄',
@@ -73,7 +73,7 @@ const COPY = {
       notes: [
         ['先免費用三個月', '註冊後三個月，全部功能都能用。到期前 30 天、10 天、3 天和當天，都會提醒你。'],
         ['之後也能免費用', '試用結束後，改為基本功能：記帳或行事曆二選一，每個月可以換一次。資料不會被刪除，升級後馬上恢復。'],
-        ['每個方案都有的', '多帳本、共同帳本、共用行事曆、紀念日、好友、小紙條、月刊書櫃、小河狸的家。'],
+        ['每個方案都有的', '多帳本、共同帳本、共用行事曆、紀念日、好友、小紙條、月刊書櫃、照顧小河狸、11 種配色。'],
         ['不會自動扣款', '用銀行轉帳付款，在「設定 → 我的方案」回報匯款，約 1～2 個工作天開通。到期後還有 7 天寬限期，功能照常。'],
       ],
     },
@@ -115,7 +115,7 @@ const COPY = {
       run: 'PREFACE',
       title: 'For you, living each day well',
       intro: 'This little notebook keeps a few things for you:',
-      feats: ['A ledger, to see where your money goes', 'A calendar, for every plan and anniversary', 'To Dos and little notes, for small tasks and kind words', 'Beaver’s home, where your mood becomes the weather', 'A book every month, on the treehouse shelf'],
+      feats: ['A ledger, to see where your money goes', 'A calendar, for every plan and anniversary', 'To Dos and little notes, for small tasks and kind words', 'Beaver’s home, where you care for Beaver and your mood becomes the weather', 'A book every month, on the treehouse shelf'],
       paras: [
         'You don’t have to write it all down every day. Write a little when you’re busy, and on tired days just pick today’s mood. That’s more than enough.',
         'What you write here meets no criticism and no blame. Happy things, sad things, things you can’t say out loud: write them freely. Here you’ll find a quiet place that is all yours.',
@@ -123,12 +123,12 @@ const COPY = {
       ],
     },
     chapters: [
-      { run: 'CHAPTER I', title: 'Money, made clear', paras: ['Keep separate ledgers for daily life, trips and home. Accounts are grouped by bank so your total assets are clear at a glance, and a credit card can be allowed to go negative.', 'Set an overall budget and category budgets, and you’ll be reminded before you overspend. Rent, subscriptions and other fixed costs can be recurring entries that add themselves on time.', 'Using it with family? Open a shared ledger and see who recorded what.'], figs: [['ledger', 'Ledger'], ['shared', 'Shared ledger']] },
+      { run: 'CHAPTER I', title: 'Money, made clear', paras: ['Keep separate ledgers for daily life, trips and home. Accounts are grouped by bank so your total assets are clear at a glance, and a credit card can be allowed to go negative.', 'Just say it: “lunch 120 yesterday” fills in the amount, date and category. On a phone, tapping the amount opens a calculator.', 'Set budgets and you’ll be reminded before you overspend; rent and subscriptions can be recurring entries that add themselves on time.', 'Using it with family? Open a shared ledger and see who recorded what.'], figs: [['ledger', 'Ledger'], ['shared', 'Shared ledger']] },
       { run: 'CHAPTER II', title: 'Plans and anniversaries', paras: ['See the month or the week clearly, with room for trips that last several days. Recurring events can have a time, and you’ll be notified right on schedule.', 'Anniversaries count down and count the years, and Beaver reminds you of friends’ birthdays ahead of time.', 'Put the whole family’s plans in one shared calendar, and invite friends to join shared events.'], figs: [['calendar', 'Calendar, month view']] },
       { run: 'CHAPTER III', title: 'To Dos and little notes', paras: ['Ink Notes on Home is a quick to-do list: write a line when something comes to mind, press Enter to add it, and tick it off when it’s done.', 'A little note is one line, up to 25 characters, for someone who matters. It pops up gently when they open the app, and they can reply, keep it or tear it up.', '“Dinner’s on me.” “Text me when you’re home.” Some things don’t need many words.'], figs: [['home2', 'Ink Notes and little notes'], ['slip', 'A little note arrives']] },
-      { run: 'CHAPTER IV', title: 'A book every month', paras: ['On the 1st, Beaver gathers last month into a book: an overview, your calendar, a mood calendar, daily photos and the posts you wrote.', 'Before the 7th, pick a cover and write a line to the month. It’s then finalized and placed on your shelf, and you can download it as an A5 PDF.', 'Every January brings a yearbook too: a pie chart of the year’s money, twelve months of moods, and a note to yourself.'], figs: [['bookshelf', 'Treehouse bookshelf']] },
-      { run: 'CHAPTER V', title: 'Beaver’s home and daily moments', paras: ['Open Beaver’s home and today’s mood becomes the weather outside: sunny, cloudy, or a light drizzle.', 'Post a photo of your day with a line of words, and that’s a daily moment. It hangs in the frame in Beaver’s home and goes into your monthly book.', 'Tap the calendar on the wall, the to-dos on the desk and the shelf in the corner to see how today went.'], figs: [['room', 'Beaver’s home'], ['moments', 'Daily moments']] },
-      { run: 'CHAPTER VI', title: 'A gentle community', paras: ['Share how you feel in Sun & Rain and get hugs from Beaver and cheers from others. Keep small moments of joy in Glimmers.', 'Every post can be anonymous, for friends only, or just for yourself.'], figs: [['community', 'Sun & Rain']] },
+      { run: 'CHAPTER IV', title: 'A book every month', paras: ['On the 1st, Beaver gathers last month into a book: an overview, your calendar, a mood calendar, daily photos and the posts you wrote.', 'Write a line to the month before the 7th and it’s finalized. Each month has its own cover and spine, with your name and a little quote on the cover; books start on a small shelf and move to bigger ones as it fills. You can download it as an A5 PDF.', 'Every January brings a yearbook too: a pie chart of the year’s money, twelve months of moods, and a note to yourself.'], figs: [['bookshelf', 'Treehouse bookshelf']] },
+      { run: 'CHAPTER V', title: 'Beaver’s home and daily moments', paras: ['Beaver lives in a treehouse. When it’s craving fish, a bubble pops up; tap it to feed Beaver. Spending and events earn twigs, notes and moods earn cotton candy, and 99 twigs build a new room.', 'Today’s mood becomes the weather outside. Stay away too long and cobwebs appear, until Beaver sweeps them away with a twig. Tap the floor and Beaver walks over.', 'Post a photo of your day with a line of words, and that’s a daily moment. It hangs in the frame in Beaver’s home and goes into your monthly book.'], figs: [['room', 'Beaver’s home'], ['moments', 'Daily moments']] },
+      { run: 'CHAPTER VI', title: 'A gentle community', paras: ['Share how you feel in Sun & Rain, and others reply with 12 Beaver stickers full of hugs and cheers. Keep small moments of joy in Glimmers.', 'Every post can be anonymous, for friends only, or just for yourself. Post under your nickname, and readers who like your writing can tap your name to add you as a friend.'], figs: [['community', 'Sun & Rain']] },
     ],
     plans: {
       run: '\u00a0',
@@ -148,7 +148,7 @@ const COPY = {
       notes: [
         ['Free for three months', 'Every feature is yours for three months after you sign up, with reminders 30, 10 and 3 days before it ends.'],
         ['Still free afterward', 'Then you move to Basic: budget or calendar, switch once a month. Your data is never deleted, and upgrading brings it all back.'],
-        ['In every plan', 'Multiple and shared ledgers, shared calendars, anniversaries, friends, little notes, the monthly bookshelf and Beaver’s home.'],
+        ['In every plan', 'Multiple and shared ledgers, shared calendars, anniversaries, friends, little notes, the monthly bookshelf, caring for Beaver and 11 color themes.'],
         ['Nothing renews automatically', 'Pay by bank transfer and report it in Settings → My plan; it’s activated in about 1–2 business days. There’s a 7-day grace period after it ends.'],
       ],
     },
@@ -190,7 +190,7 @@ const COPY = {
       run: 'はじめに',
       title: 'ていねいに暮らすあなたへ',
       intro: 'この小さな手帳には、あなたに寄りそうものがいくつか入っています。',
-      feats: ['家計簿：お金の行き先がはっきりわかる', 'カレンダー：約束も記念日も忘れない', 'To Do とひとことレター：細かな用事と伝えたい言葉を', 'ビーバーのおうち：気分が窓の外の天気に', '毎月一冊の本：ツリーハウスの本棚へ'],
+      feats: ['家計簿：お金の行き先がはっきりわかる', 'カレンダー：約束も記念日も忘れない', 'To Do とひとことレター：細かな用事と伝えたい言葉を', 'ビーバーのおうち：お世話と、気分の天気', '毎月一冊の本：ツリーハウスの本棚へ'],
       paras: [
         '毎日きちんと書かなくても大丈夫。忙しい日は少しだけ、疲れた日は今日の気分をひとつ選ぶだけで十分です。',
         'ここに書いたことが、批判されたり責められたりすることはありません。うれしいことも、悲しいことも、口に出せないことも、安心して書いてください。ここは、あなただけの秘密の場所です。',
@@ -198,12 +198,12 @@ const COPY = {
       ],
     },
     chapters: [
-      { run: '第一章', title: '家計簿をすっきりと', paras: ['日々の生活、旅行、家族のお金。家計簿を何冊にも分けて記録できます。口座は銀行ごとに並び、総資産がひと目でわかります。クレジットカードは「マイナスを許可」にできます。', '総予算とカテゴリ別の予算を決めておけば、使いすぎる前にお知らせします。家賃やサブスクなど毎月決まった支出は、繰り返し記録にしておけば自動で記帳されます。', '家族と使うなら共有家計簿を。誰がどれを記録したか、すぐにわかります。'], figs: [['ledger', '家計簿'], ['shared', '共有家計簿']] },
+      { run: '第一章', title: '家計簿をすっきりと', paras: ['日々の生活、旅行、家族のお金。家計簿を何冊にも分けて記録できます。口座は銀行ごとに並び、総資産がひと目でわかります。', '話すだけで記帳：「昨日のランチ 120」で金額・日付・カテゴリが入ります。スマホでは金額をタップすると電卓が開きます。', '予算を決めておけば使いすぎる前にお知らせ。家賃やサブスクは繰り返し記録にすれば自動で記帳されます。', '家族と使うなら共有家計簿を。誰がどれを記録したか、すぐにわかります。'], figs: [['ledger', '家計簿'], ['shared', '共有家計簿']] },
       { run: '第二章', title: '予定と記念日', paras: ['月表示も週表示も見やすく、何日も続く旅行も入れられます。繰り返しの予定には時間を設定でき、時間になったらお知らせします。', '記念日はカウントダウンと周年を表示。友だちの誕生日は、ビーバーが前もって教えてくれます。', '家族みんなの予定は、ひとつの共有カレンダーにまとめられます。共有の予定に友だちを招待することもできます。'], figs: [['calendar', 'カレンダー・月表示']] },
       { run: '第三章', title: 'To Do とひとことレター', paras: ['ホームの「墨箋メモ」は、思いついたときに書けるやることリスト。一行書いて Enter で追加、終わったらチェックを入れます。', '「ひとことレター」は、大切な人に送るひとこと。25 文字まで書けます。相手がアプリを開くと、そっと飛び出します。返事を書く、受け取る、破る、を選べます。', '「晩ごはんはおごるね」「家に着いたら教えて」。短くても、伝えることが大切な言葉があります。'], figs: [['home2', '墨箋メモとひとことレター'], ['slip', 'レターが届いたとき']] },
-      { run: '第四章', title: '毎月、一冊の本に', paras: ['毎月 1 日、ビーバーが先月を一冊の月刊ブックにまとめます。今月の概要、カレンダー、気分のカレンダー、写真、そしてあなたが書いた投稿。', '7 日までに表紙を選び、その月へのひとことを書くと完成して本棚に並びます。A5 サイズの PDF でダウンロードすることもできます。', '毎年 1 月には年鑑も。一年の収支の円グラフ、12 か月の気分、そして自分へのメッセージが入ります。'], figs: [['bookshelf', 'ツリーハウスの本棚']] },
-      { run: '第五章', title: 'ビーバーのおうちと日々のひとコマ', paras: ['ビーバーのおうちを開くと、今日の気分が窓の外の天気になります。晴れ、くもり、それとも小雨。', '毎日一枚の写真とひとことを残せば、それが「日々のひとコマ」。写真はビーバーのおうちの写真立てに飾られ、月刊ブックにも入ります。', '壁のカレンダー、机のやること、すみの本棚をタップして、今日がどんな一日だったか見てみましょう。'], figs: [['room', 'ビーバーのおうち'], ['moments', '日々のひとコマ']] },
-      { run: '第六章', title: 'やさしいコミュニティ', paras: ['「晴れと雨」で今日の気持ちを話すと、ビーバーのハグとみんなの応援が届きます。「ひかりのかけら」には、毎日の小さなしあわせを残しましょう。', '投稿ごとに、匿名・友だちのみ・自分だけ、を選べます。'], figs: [['community', '晴れと雨']] },
+      { run: '第四章', title: '毎月、一冊の本に', paras: ['毎月 1 日、ビーバーが先月を一冊の月刊ブックにまとめます。今月の概要、カレンダー、気分のカレンダー、写真、そしてあなたが書いた投稿。', '7 日までにその月へのひとことを書くと完成します。毎月ちがう表紙と背表紙で、表紙にはあなたの名前とやさしいひとこと。小さな本棚から並べはじめ、いっぱいになると大きな本棚に。A5 の PDF でダウンロードもできます。', '毎年 1 月には年鑑も。一年の収支の円グラフ、12 か月の気分、そして自分へのメッセージが入ります。'], figs: [['bookshelf', 'ツリーハウスの本棚']] },
+      { run: '第五章', title: 'ビーバーのおうちと日々のひとコマ', paras: ['ビーバーはツリーハウスに住んでいます。お魚が食べたくなると吹き出しが出るので、タップして食べさせてあげましょう。記帳や予定で小枝、メモや気分でわたあめがもらえ、小枝 99 本で新しい部屋が建ちます。', '今日の気分が窓の外の天気に。しばらく来ないとすみにクモの巣ができ、ビーバーが小枝ではらってくれます。床をタップすると、そこまで歩いていきます。', '毎日一枚の写真とひとことを残せば、それが「日々のひとコマ」。写真はビーバーのおうちの写真立てに飾られ、月刊ブックにも入ります。'], figs: [['room', 'ビーバーのおうち'], ['moments', '日々のひとコマ']] },
+      { run: '第六章', title: 'やさしいコミュニティ', paras: ['「晴れと雨」で今日の気持ちを話すと、みんなが 12 種類のビーバースタンプでハグや応援を届けてくれます。「ひかりのかけら」には、毎日の小さなしあわせを残しましょう。', '投稿ごとに、匿名・友だちのみ・自分だけ、を選べます。ニックネームで投稿すると、気に入った人があなたの名前から友だち申請できます。'], figs: [['community', '晴れと雨']] },
     ],
     plans: {
       run: '付録',
@@ -223,7 +223,7 @@ const COPY = {
       notes: [
         ['最初の 3 か月は無料', '登録から 3 か月間、すべての機能を使えます。終了の 30 日前、10 日前、3 日前と当日にお知らせします。'],
         ['そのあとも無料で使えます', '無料期間が終わるとベーシックになります。家計簿かカレンダーのどちらかを選び、毎月 1 回切り替えられます。データは消えず、アップグレードするとすぐに戻ります。'],
-        ['どのプランにもあるもの', '複数の家計簿、共有家計簿、共有カレンダー、記念日、友だち、ひとことレター、本棚、ビーバーのおうち。'],
+        ['どのプランにもあるもの', '複数の家計簿、共有家計簿、共有カレンダー、記念日、友だち、ひとことレター、本棚、ビーバーのお世話、11 種類のカラー。'],
         ['自動で引き落とされません', 'お支払いは銀行振込です。「設定 → マイプラン」から振込を報告すると、1〜2 営業日で有効になります。期限後も 7 日間の猶予期間があります。'],
       ],
     },
