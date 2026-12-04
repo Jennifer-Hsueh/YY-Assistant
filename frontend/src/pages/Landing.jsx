@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useBeta } from '../lib/useBeta';
 import { useLanguage, HTML_LANG } from '../context/LanguageContext';
 import LanguageMenu from '../components/LanguageMenu';
+import { THEME_LIST } from '../lib/theme';
 import './landingBook.css';
 
 // 入口頁(未登入的網頁訪客看到;已登入直接進手帳首頁,APP 版直接到登入頁)
@@ -86,6 +87,7 @@ const COPY = {
       copy: '© 2026 歪歪手帳',
     },
     back: { kicker: 'THE END — AND YOUR FIRST PAGE', title: ['讀完了這本，', '換你寫自己的。'] },
+    slip: { from: '小河狸傳來一張小紙條', msg: ['嗨！我是小河狸。', '我把每一天的小事，', '都好好收進這本手帳裡了。', '要不要一起翻開看看？'], sign: '小河狸', backFrom: '小河狸又傳來一張紙條', backExtra: '從今天開始，我陪你一起記。' },
   },
   en: {
     docTitle: 'YY Assistant | Every day, kept neatly in a book',
@@ -161,6 +163,7 @@ const COPY = {
       copy: '© 2026 YY Assistant',
     },
     back: { kicker: 'THE END — AND YOUR FIRST PAGE', title: ['You’ve read this one.', 'Now write your own.'] },
+    slip: { from: 'Beaver sent you a little note', msg: ['Hi! I’m Beaver.', 'I’ve tucked all the little things', 'of every day into this notebook.', 'Want to open it with me?'], sign: 'Beaver', backFrom: 'Beaver sent another note', backExtra: 'From today, I’ll keep you company.' },
   },
   ja: {
     docTitle: 'YY手帳｜毎日を、一冊の本にていねいに',
@@ -236,14 +239,92 @@ const COPY = {
       copy: '© 2026 YY手帳',
     },
     back: { kicker: 'THE END — AND YOUR FIRST PAGE', title: ['読み終えたら、', '次はあなたの番です。'] },
+    slip: { from: 'ビーバーからひとことレターが届きました', msg: ['こんにちは、ビーバーです。', '毎日の小さなことを、', 'この手帳にしまっておきました。', 'いっしょにひらいてみませんか？'], sign: 'ビーバー', backFrom: 'ビーバーからもう一通', backExtra: '今日から、いっしょに書いていこうね。' },
   },
 };
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+// 介紹書可以換的 5 種配色(跟 App 的介面主題一樣)
+const BOOK_THEMES = ['default', 'sakura', 'sprout', 'lake', 'lavender'];
+const THEME_KEY = 'yy_landing_theme';
+const THEME_PAL = {
+  default: ['#FDF7EF', '#E9C39B', '#956440'],
+  sakura: ['#FFF5F7', '#F2BFCD', '#A85473'],
+  sprout: ['#F6FBF3', '#BFDCAF', '#57794D'],
+  lake: ['#F3F8FC', '#B5D3E8', '#42799D'],
+  lavender: ['#F8F5FC', '#D3C6EA', '#7862A5'],
+};
+
+// 手繪塗鴉(顏色跟著配色)
+const DOODLES = {
+  squiggle: ['0 0 120 24', <path key="p" d="M3 13 C 13 2, 23 23, 33 12 S 53 2, 63 12 S 83 23, 93 12 S 111 3, 117 11" />],
+  loop: ['0 0 120 40', <path key="p" d="M3 31 C 20 31, 26 9, 41 11 C 56 13, 49 35, 37 31 C 25 27, 41 6, 63 14 C 81 21, 92 33, 117 18" />],
+  arrow: ['0 0 100 40', <g key="p"><path d="M4 33 Q 50 2 92 22" strokeDasharray="3 7" /><path d="M82 13 L 93 22 L 80 28" /></g>],
+  heart: ['0 0 24 24', <path key="p" d="M12 20.5 C 5 15, 2.5 11, 4.2 7.2 C 6 3.6, 10.6 4.3, 12 8 C 13.4 4.3, 18 3.6, 19.8 7.2 C 21.5 11, 19 15, 12 20.5Z" />],
+  cloud: ['0 0 46 30', <path key="p" d="M9 26 Q 2 26 3 19.5 Q 4.5 13.5 11 14.6 Q 13 6.5 21 7.5 Q 28.5 3 33.5 10.5 Q 42 10 42 18 Q 44 26 35 26 Z" />],
+  stars: ['0 0 60 40', <g key="p" className="fill"><path d="M14 4 C15 12, 17 14, 25 15 C17 16, 15 18, 14 26 C13 18, 11 16, 3 15 C11 14, 13 12, 14 4Z" /><path d="M44 18 C44.6 23, 46 24.4, 51 25 C46 25.6, 44.6 27, 44 32 C43.4 27, 42 25.6, 37 25 C42 24.4, 43.4 23, 44 18Z" /><circle cx="52" cy="8" r="2.4" /></g>],
+  dots: ['0 0 60 60', <circle key="p" cx="30" cy="30" r="24" strokeDasharray="1 7" />],
+  swirl: ['0 0 40 40', <path key="p" d="M20 21 C 20 18, 24 18, 24 21 C 24 25, 17 26, 16 21 C 15 15, 24 13, 27 19 C 30 26, 22 32, 15 29 C 7 25, 9 11, 20 9 C 30 8, 35 16, 34 22" />],
+};
+function Doodle({ kind, tone = 'a', style }) {
+  const [vb, body] = DOODLES[kind];
+  return <svg className={`yb-deco yb-doodle t-${tone}`} viewBox={vb} style={style} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">{body}</svg>;
+}
+// d = [圖檔或塗鴉, 位置與大小, 旋轉, 顏色]
+function Decos({ items }) {
+  return items.map(([src, pos, rot = 0, tone], i) => {
+    const style = { ...pos, transform: rot ? `rotate(${rot}deg)` : undefined };
+    if (DOODLES[src]) return <Doodle key={i} kind={src} tone={tone} style={style} />;
+    return <img key={i} className="yb-deco" src={src} alt="" aria-hidden="true" draggable="false" loading="lazy" style={style} />;
+  });
+}
+const ST = (n) => `/stickers/${n}.webp`;
+const BV = (n) => `/beaver/${n}.webp`;
+const IC = (n) => `/anniv-icons/a${n}.png`;
+// 各頁的小河狸、塗鴉與插圖(放在四周,不擋到字)
+const DECO = {
+  toc: [['stars', { right: 40, top: 34, width: 64 }, 0, 'b'], [BV('fish'), { left: 118, bottom: 16, width: 62 }, -8], ['squiggle', { left: 190, bottom: 30, width: 110 }, 0, 'a']],
+  pref: [[ST('hug'), { right: 26, top: 18, width: 82 }, 6], ['loop', { left: 96, bottom: 18, width: 130 }, 0, 'b']],
+  chapL: [
+    [[ST('like'), { right: 24, top: 16, width: 86 }, 6], ['squiggle', { left: 96, bottom: 24, width: 120 }, 0, 'a']],
+    [[ST('happy'), { right: 24, top: 16, width: 86 }, -5], ['heart', { left: 100, bottom: 22, width: 26 }, -10, 'a'], ['stars', { left: 136, bottom: 18, width: 46 }, 0, 'b']],
+    [[ST('thanks'), { right: 24, top: 16, width: 86 }, 5], ['loop', { left: 96, bottom: 16, width: 120 }, 0, 'a']],
+    [[BV('eat-01-think'), { right: 18, top: 6, width: 104 }, 0], ['swirl', { left: 98, bottom: 18, width: 34 }, 0, 'b'], ['squiggle', { left: 140, bottom: 28, width: 90 }, 0, 'a']],
+    [[BV('walk-01'), { right: 16, top: 4, width: 106 }, 0], [BV('twig'), { left: 100, bottom: 20, width: 80 }, -6]],
+    [[ST('cheer'), { right: 24, top: 16, width: 86 }, -6], ['heart', { left: 100, bottom: 22, width: 24 }, 8, 'a'], ['squiggle', { left: 132, bottom: 28, width: 90 }, 0, 'b']],
+  ],
+  chapR: [
+    [[IC('06'), { left: 34, top: 24, width: 70 }, -8], [ST('excited'), { right: 22, bottom: 64, width: 96 }, 6], ['stars', { left: 44, bottom: 90, width: 58 }, 0, 'b']],
+    [[IC('02'), { left: 34, top: 24, width: 70 }, -6], [IC('13'), { right: 34, top: 24, width: 62 }, 8], [ST('happy'), { left: 22, bottom: 60, width: 92 }, -5]],
+    [[ST('touched'), { right: 22, bottom: 62, width: 94 }, 5], [IC('09'), { left: 38, top: 24, width: 62 }, -6], ['loop', { left: 30, bottom: 96, width: 100 }, 0, 'a']],
+    [[IC('15'), { left: 40, top: 24, width: 60 }, -8], [IC('05'), { right: 36, top: 24, width: 66 }, 6], ['squiggle', { right: 40, bottom: 70, width: 100 }, 0, 'b']],
+    [[BV('fish'), { left: 28, top: 24, width: 82 }, -10], [BV('cotton-candy'), { right: 30, top: 24, width: 62 }, 8], [BV('dance-02'), { left: 14, bottom: 42, width: 110 }, 0]],
+    [[ST('hug'), { right: 20, bottom: 60, width: 96 }, 6], [IC('08'), { left: 40, top: 24, width: 62 }, -8], ['stars', { left: 46, bottom: 96, width: 56 }, 0, 'a']],
+  ],
+  planL: [[BV('lollipop'), { right: 30, top: 26, width: 56 }, 12], ['stars', { right: 94, top: 36, width: 44 }, 0, 'b']],
+  planR: [[ST('thanks'), { right: 26, top: 22, width: 80 }, -4], ['squiggle', { right: 44, bottom: 26, width: 110 }, 0, 'a']],
+  colo: [[BV('sleep-01'), { left: 70, top: 120, width: 220 }, 0], ['cloud', { right: 90, top: 92, width: 74 }, 0, 'b'], ['stars', { right: 150, top: 170, width: 54 }, 0, 'a'], [IC('14'), { right: 64, top: 214, width: 64 }, 0]],
+};
 const LAST = 9; // 0 = 封面,1～9 = 跨頁
 const LAST_POS = LAST * 2; // 以「頁」計:0 = 封面,1～18 = 內頁(手機一次一頁)
 const NARROW = '(max-width: 760px)';
 const BOOK_H = 720; // 內頁原始高度,整本書依螢幕等比例縮放,不用捲動
+
+// 封面、封底:做成「收到小紙條」的樣子
+function SlipNote({ from, sign, tilt, children }) {
+  return (
+    <div className="yb-slipwrap">
+      <p className="yb-slip-from">📝 {from}</p>
+      <div className="yb-slip" style={{ transform: `rotate(${tilt}deg)` }}>
+        <span className="yb-slip-tape" aria-hidden="true" />
+        <span className="yb-slip-fold" aria-hidden="true" />
+        {children}
+        <span className="yb-slip-sign">— {sign}</span>
+      </div>
+    </div>
+  );
+}
 
 function CTA({ T, full, className = '' }) {
   if (full) return <span className={`yb-btn is-off ${className}`}>{T.ctaFull}</span>;
@@ -257,7 +338,16 @@ export default function Landing() {
   const en = language !== 'zh'; // 截圖：中文以外先用英文截圖
   const latin = language === 'en'; // 英文才把章名改成 CHAPTER
   const T = COPY[language] || COPY.en;
-  const shot = (name) => `/landing/book/${en ? 'en/' : ''}${name}.webp`;
+  // 介紹書的配色(最左邊 5 個小格子),跟 App 的主題一樣;截圖也換成那個配色
+  const [theme, setTheme] = useState(() => { try { const v = localStorage.getItem(THEME_KEY); return BOOK_THEMES.includes(v) ? v : 'default'; } catch { return 'default'; } });
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const prev = root.getAttribute('data-theme');
+    if (theme === 'default') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
+    return () => { if (prev) root.setAttribute('data-theme', prev); else root.removeAttribute('data-theme'); };
+  }, [theme]);
+  const shot = (name) => `/landing/book/${theme === 'default' ? '' : `${theme}/`}${en ? 'en/' : ''}${name}.webp`;
 
   const [pos, setPos] = useState(0); // 第幾頁(0 = 封面)
   const [dir, setDir] = useState('f');
@@ -294,7 +384,7 @@ export default function Landing() {
       const used = [headRef, betaRef, pagerRef].reduce((n, r) => n + (r.current?.offsetHeight || 0), 0);
       const narrow = window.matchMedia(NARROW).matches;
       const gaps = (narrow ? 14 : 22) * (betaRef.current ? 3 : 2) + (narrow ? 12 + 16 : 20 + 36) + 4;
-      setFit({ w: window.innerWidth - 32, h: window.innerHeight - used - gaps });
+      setFit({ w: window.innerWidth - (narrow ? 32 + 30 : 32 + 56), h: window.innerHeight - used - gaps });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -384,6 +474,7 @@ export default function Landing() {
           {toc.map(([n, title, p]) => <li key={n}><span className="n">{n}</span>{title}<span className="p">{p}</span></li>)}
         </ol>
         <img className="yb-toc-art" src="/landing/book/treehouse.webp" alt={T.treeAlt} width="150" height="150" />
+        <Decos items={DECO.toc} />
         <span className="yb-folio">1</span>
       </div>,
       <div key="r" className="yb-page r yb-pref">
@@ -392,6 +483,7 @@ export default function Landing() {
         <p className="yb-body" style={{ marginBottom: 8 }}>{T.preface.intro}</p>
         <ul className="yb-feat">{T.preface.feats.map((f) => <li key={f}><span>・</span>{f}</li>)}</ul>
         {T.preface.paras.map((p) => <p key={p} className="yb-body">{p}</p>)}
+        <Decos items={DECO.pref} />
         <span className="yb-folio">2</span>
       </div>,
     ],
@@ -402,12 +494,14 @@ export default function Landing() {
         <span className="yb-chap">{latin ? c.run : `CHAPTER ${ROMAN[i]}`}</span>
         <h2 className="yb-h">{c.title}</h2>
         {c.paras.map((p) => <p key={p} className="yb-body">{p}</p>)}
+        <Decos items={DECO.chapL[i]} />
         <span className="yb-folio">{3 + i * 2}</span>
       </div>,
       <div key="r" className="yb-page r is-center">
         {c.figs.length > 1
           ? <div className="yb-pair">{c.figs.map(([name, cap], k) => figure(name, cap, figNo[i][k]))}</div>
           : figure(c.figs[0][0], c.figs[0][1], figNo[i][0])}
+        <Decos items={DECO.chapR[i]} />
         <span className="yb-folio">{4 + i * 2}</span>
       </div>,
     ]),
@@ -431,6 +525,7 @@ export default function Landing() {
           </tbody>
         </table>
         <p className="yb-pnote-unit">{T.plans.unit}</p>
+        <Decos items={DECO.planL} />
         <span className="yb-folio">15</span>
       </div>,
       <div key="r" className="yb-page r">
@@ -438,6 +533,7 @@ export default function Landing() {
         <dl className="yb-pnote">
           {T.plans.notes.map(([dt, dd]) => <Fragment key={dt}><dt>{dt}</dt><dd>{dd}</dd></Fragment>)}
         </dl>
+        <Decos items={DECO.planR} />
         <span className="yb-folio">16</span>
       </div>,
     ],
@@ -452,15 +548,18 @@ export default function Landing() {
             <Link to="/privacy">{T.colophon.privacy}</Link>
             <Link to="/delete-account">{T.colophon.deleteAcc}</Link>
           </div>
-          <div style={{ marginTop: 10, color: '#9A8F7E' }}>{T.colophon.copy}</div>
+          <div style={{ marginTop: 10 }} className="yb-muted">{T.colophon.copy}</div>
         </div>
+        <Decos items={DECO.colo} />
         <span className="yb-folio">17</span>
       </div>,
       <div key="r" className="yb-page r yb-back">
-        <div className="yb-back-shade" aria-hidden="true" />
-        <div className="num" style={{ fontSize: 15, letterSpacing: '.35em' }}>{T.back.kicker}</div>
-        <h2 className="serif">{T.back.title[0]}<br />{T.back.title[1]}</h2>
-        <CTA T={T} full={full} />
+        <Decos items={[[ST('happy'), { left: 26, bottom: 40, width: 104 }, -6], [ST('cheer'), { right: 24, top: 30, width: 90 }, 6], ['stars', { left: 44, top: 60, width: 60 }, 0, 'b'], ['heart', { right: 60, bottom: 120, width: 28 }, 12, 'a'], ['arrow', { right: 120, bottom: 60, width: 84 }, 0, 'a']]} />
+        <SlipNote from={T.slip.backFrom} sign={T.slip.sign} tilt={2}>
+          <span className="serif yb-slip-big">{T.back.title[0]}<br />{T.back.title[1]}</span>
+          <span className="yb-slip-msg" style={{ marginTop: 14 }}>{T.slip.backExtra}</span>
+        </SlipNote>
+        <div className="yb-slip-acts"><CTA T={T} full={full} /></div>
       </div>,
     ],
   ];
@@ -475,13 +574,29 @@ export default function Landing() {
 
   return (
     <div className="ybook" lang={COPY[language] ? HTML_LANG[language] : 'en'}>
+      <div className="yb-themes" role="radiogroup">
+        {BOOK_THEMES.map((n) => {
+          const [bg, mid, main] = THEME_PAL[n];
+          const name = THEME_LIST.find((x) => x.name === n)?.label[language] || n;
+          return (
+            <button key={n} type="button" role="radio" aria-checked={theme === n} aria-label={name} title={name}
+              className={`yb-swatch ${theme === n ? 'is-on' : ''}`} onClick={() => setTheme(n)}
+              style={{ background: `linear-gradient(135deg, ${bg} 0 34%, ${mid} 34% 67%, ${main} 67%)` }} />
+          );
+        })}
+      </div>
+      <Doodle kind="loop" tone="b" style={{ position: 'fixed', left: '8%', top: '18%', width: 140, opacity: 0.5 }} />
+      <Doodle kind="stars" tone="a" style={{ position: 'fixed', right: '6%', top: '14%', width: 70, opacity: 0.6 }} />
+      <Doodle kind="swirl" tone="a" style={{ position: 'fixed', left: '5%', bottom: '12%', width: 50, opacity: 0.5 }} />
+      <Doodle kind="heart" tone="b" style={{ position: 'fixed', right: '9%', bottom: '16%', width: 30, opacity: 0.55 }} />
+      <Doodle kind="cloud" tone="b" style={{ position: 'fixed', right: '18%', top: '6%', width: 60, opacity: 0.45 }} />
       <header ref={headRef} className="yb-head">
         <div className="yb-headl">
           <button type="button" className="yb-btn yb-totoc" onClick={() => goTo(1)} disabled={page <= 1} style={page <= 1 ? { visibility: 'hidden' } : undefined}>{T.toToc}</button>
           <button type="button" className="yb-brand" onClick={() => goTo(0)} aria-label="YY手帳"><b>YY手帳</b><i className="num">Assistant</i></button>
         </div>
         <nav className="yb-nav">
-          <LanguageMenu className="yb-btn" style={{ border: 0, background: 'none', padding: '0 8px', color: '#C9B994' }} />
+          <LanguageMenu className="yb-btn" style={{ border: 0, background: 'none', padding: '0 8px', color: 'var(--muted-foreground)' }} />
           <Link to="/login" className="yb-btn">{T.login}</Link>
           <CTA T={T} full={full} />
         </nav>
@@ -497,21 +612,15 @@ export default function Landing() {
       <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="yb-fit" style={{ width: baseW * scale, height: BOOK_H * scale }}>
         <div className="yb-scale" style={{ width: baseW, transform: `scale(${scale})` }}>
         {pos === 0 ? (
-          <div key="cover" className={turn}>
-            <button type="button" className="yb-cover" onClick={() => goTo(1)} aria-label={T.cover.aria}>
-              <span className="yb-cover-shade" aria-hidden="true" />
-              <span className="yb-cover-frame" aria-hidden="true" />
-              <span className="yb-cover-in">
-                <span>
-                  <span className="num yb-cover-kicker" style={{ display: 'block' }}>{T.cover.kicker}</span>
-                  <span className={`serif yb-cover-title ${latin ? 'is-en' : ''}`} style={{ display: 'block' }}>{T.cover.title[0]}<br />{T.cover.title[1]}</span>
-                </span>
-                <span>
-                  <span className="serif yb-cover-tag" style={{ display: 'block' }}>{T.cover.tag[0]}<br />{T.cover.tag[1]}</span>
-                  <span className="serif yb-cover-foot"><span>{T.cover.by}</span><span>{T.cover.open}</span></span>
-                </span>
-              </span>
-            </button>
+          <div key="cover" className={`yb-cover ${turn}`}>
+            <Decos items={[[ST('hug'), { left: -6, bottom: 70, width: 118 }, -8], [BV('joy-06'), { right: -14, bottom: 34, width: 150 }, 0], [BV('fish'), { left: 30, top: 18, width: 70 }, -14], [BV('cotton-candy'), { right: 40, top: 6, width: 50 }, 14], ['stars', { right: 104, top: 28, width: 56 }, 0, 'b'], ['heart', { left: 120, bottom: 40, width: 28 }, -12, 'a'], ['squiggle', { left: 150, bottom: 22, width: 120 }, 0, 'b']]} />
+            <SlipNote from={T.slip.from} sign={T.slip.sign} tilt={-2}>
+              <span className="yb-slip-brand"><b className="serif">YY{latin ? ' Assistant' : '手帳'}</b>{!latin && <i className="num">Assistant</i>}</span>
+              <span className="yb-slip-msg">{T.slip.msg.map((x) => <span key={x} style={{ display: 'block' }}>{x}</span>)}</span>
+            </SlipNote>
+            <div className="yb-slip-acts">
+              <button type="button" className="yb-btn is-gold" onClick={() => goTo(1)} aria-label={T.cover.aria}>{T.cover.open}</button>
+            </div>
           </div>
         ) : (
           single
