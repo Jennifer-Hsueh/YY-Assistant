@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-04', short: ['小河狸走路更自然', 'Smoother walking'], detail: ['小河狸換上新的走路動作，左右腳交替，不再同手同腳。', 'Beaver has a new walk cycle with alternating steps.'] },
   { date: '2026-12-04', short: ['小河狸走過去', 'Beaver walks over'], detail: ['點房間的地板，小河狸會走過去；停超過 1 小時會自己走回窗戶前。', 'Tap the floor and Beaver walks there; after an hour it walks back to the window.'] },
   { date: '2026-12-04', short: ['照顧小河狸', 'Care for Beaver'], detail: ['小河狸會動了！想吃小魚時點泡泡餵牠；記帳、行程拿樹枝，寫筆記、選心情拿棉花糖，太久沒來會長蜘蛛網。', 'Beaver now moves! Tap the fish bubble to feed it; earn twigs from events and spending, cotton candy from notes and moods; cobwebs grow if you stay away.'] },
   { date: '2026-12-03', short: ['新的書背', 'New spines'], detail: ['月刊和年鑑換上新的書背，比較寬、看得更清楚。', 'Monthly books and the yearbook have new, wider spines.'] },

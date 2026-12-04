@@ -95,7 +95,7 @@ export default function Room() {
       if (beaver.away_days >= 2 && beaver.state !== 'sleep') setAnim('wait');
       else if (beaver.wake && beaver.state !== 'sleep') setAnim('wake');
       else setAnim(base);
-      setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle']), 1500);
+      setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle', 'walkR']), 1500);
     }).catch(() => { if (alive && first) setAnim('idle'); }); // 讀不到(例如 SQL 還沒跑)也讓小河狸站著
     load(true);
     const id = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 5 * 60e3);
