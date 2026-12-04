@@ -11,15 +11,21 @@ import BeaverPet, { BASE, FlyingFood, preload } from '../components/room/BeaverP
 // 小河狸的家:房間圖(public/room)上的東西都可以點——月曆=今天行程、To Do=待辦、窗戶=今天心情的天氣、
 // 相框=日常時光的照片、書櫃=月刊書櫃、檯燈=開關燈、小河狸=說一句話。座標是圖片寬高的百分比 [左, 上, 右, 下]
 const SCENES = {
-  sit: {
-    src: '/room/room-1.webp', mask: '/room/room-1-win.png', w: 1000, h: 870,
-    calendar: [24.0, 31.2, 30.6, 39.0], todo: [36, 35, 44, 47.5], windows: [[45.5, 29.0, 66.5, 50.6]], frame: [72.2, 34.7, 79.7, 43.7],
-    chest: [13.5, 68.5, 30.5, 81.5], shelves: [[13, 40, 41, 64]], beaver: [63, 47, 78, 70], lamps: [[41, 20, 49, 29]],
-  },
-  walk: {
-    src: '/room/room-1b.webp', mask: '/room/room-1b-win.png', w: 1000, h: 852,
-    calendar: [23.8, 29.3, 30.6, 37.3], todo: [35.5, 33, 43.8, 45.2], windows: [[45.0, 27.0, 67.0, 49.0]], frame: [72.2, 32.3, 80.0, 41.3],
-    chest: [14.2, 67.5, 30.2, 80.2], shelves: [[14, 37, 40, 67]], beaver: [54, 55, 70, 80], lamps: [[41, 18, 49, 27]],
+  // batch157:手機版的單間樹屋(使用者 12-04 用 ChatGPT 畫的,沒有小河狸、書桌畫在圖裡)
+  single: {
+    src: '/room/room-single.webp', mask: '/room/room-single-win.png', w: 1024, h: 1024,
+    calendar: [13.3, 34, 24.3, 45], todo: [26.3, 35.5, 35.8, 47], windows: [[62.6, 35.7, 75.9, 56]], frame: [83.2, 43.5, 90.3, 52.7],
+    chest: [7.5, 71, 21, 82], shelves: [[7.5, 46, 23.3, 70]], lamps: [[45, 17, 55, 30.5]], hall: [40.5, 38, 57, 72.5],
+    table: [23.5, 58.5, 39.5, 77], tableImg: false, behind: 0,
+    pet: { cx: 69.5, feet: 84, h: 38.5 },
+    floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
+    go: {
+      calendar: [24, 82], todo: [32, 82], window0: [69.5, 84], frame: [84, 82], chest: [25, 84.5],
+      shelf0: [24, 82], table: [43, 78.5], lamp0: [50, 84], hall: [49, 77.5],
+      web0: [78, 82], web1: [26, 82], web2: [55, 80],
+    },
+    patrol: [[30, 82], [69.5, 84]],
+    webs: [{ l: 74, t: 23.5, w: 11 }, { l: 15.5, t: 23.5, w: 11, flip: true }, { l: 55.5, t: 34, w: 6 }],
   },
   wide: {
     src: '/room/room-wide.webp', mask: '/room/room-wide-win.png', w: 1600, h: 795,
@@ -45,8 +51,7 @@ const WEATHER = { sunny: 'sun', flower: 'sun', love: 'sun', exclaim: 'sun', clou
 
 const box = ([l, t, r, b]) => ({ left: `${l}%`, top: `${t}%`, width: `${r - l}%`, height: `${b - t}%` });
 // 手機版的房間圖還有舊的小河狸,沒有小河狸的手機圖到了之前,手機也先用電腦版的房間
-const MOBILE_READY = false;
-const PET_POS_KEY = 'yy_pet_pos';
+const PET_POS_KEY = 'yy_pet_pos'; // 加上房間名稱:手機與電腦的房間不同,各記各的
 const PET_STAY_MS = 60 * 60e3; // 停在別處 1 小時後走回窗戶前
 const PET_SPEED = 11; // 每秒走房間寬度的 11%
 const inFloor = (floor, x, y) => !!floor && floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
@@ -64,18 +69,28 @@ export default function Room() {
   const { t, language } = useLanguage();
   const isDesktop = useIsDesktop();
   // 手機版:每次打開隨機一個場景(小河狸坐著喝咖啡/走來走去)
-  const [mobileScene] = useState(() => (Math.random() < 0.5 ? 'sit' : 'walk'));
-  const scene = SCENES[isDesktop || !MOBILE_READY ? 'wide' : mobileScene];
+  const sceneName = isDesktop ? 'wide' : 'single';
+  const scene = SCENES[sceneName];
+  const posKey = `${PET_POS_KEY}_${sceneName}`;
   // 小河狸站的位置:點地板會走過去,停在那裡超過 1 小時就走回窗戶前(記在這台裝置)
   const home = scene.pet ? { cx: scene.pet.cx, feet: scene.pet.feet } : null;
   const [pos, setPos] = useState(() => {
     try {
-      const p = JSON.parse(localStorage.getItem(PET_POS_KEY) || 'null');
-      if (p && Date.now() - p.at < PET_STAY_MS && inFloor(SCENES.wide.floor, p.cx, p.feet)) return { cx: p.cx, feet: p.feet };
+      const p = JSON.parse(localStorage.getItem(posKey) || 'null');
+      if (p && Date.now() - p.at < PET_STAY_MS && inFloor(scene.floor, p.cx, p.feet)) return { cx: p.cx, feet: p.feet };
     } catch { /* ignore */ }
     return null;
   });
   const [moveMs, setMoveMs] = useState(0);
+  // 視窗大小改變而換房間(手機↔電腦)時,換成那個房間記住的位置
+  const firstScene = useRef(sceneName);
+  useEffect(() => {
+    if (firstScene.current === sceneName) return;
+    firstScene.current = sceneName;
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(posKey) || 'null'); } catch { /* ignore */ }
+    setPos(p && Date.now() - p.at < PET_STAY_MS && inFloor(scene.floor, p.cx, p.feet) ? { cx: p.cx, feet: p.feet } : null);
+  }, [sceneName]); // eslint-disable-line react-hooks/exhaustive-deps
   const walkRef = useRef([]);
   const here = pos || home;
   const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * depth(here.feet, scene.pet.feet), ratio: scene.w / scene.h } : null;
@@ -162,8 +177,8 @@ export default function Room() {
       else setAnim((a) => (a === 'walkR' || a === 'walkL' ? BASE[bvRef.current?.state] || 'idle' : a));
       const atHome = Math.abs(target.cx - home.cx) < 0.5 && Math.abs(target.feet - home.feet) < 0.5;
       try {
-        if (atHome || !remember) localStorage.removeItem(PET_POS_KEY);
-        else localStorage.setItem(PET_POS_KEY, JSON.stringify({ ...target, at: Date.now() }));
+        if (atHome || !remember) localStorage.removeItem(posKey);
+        else localStorage.setItem(posKey, JSON.stringify({ ...target, at: Date.now() }));
       } catch { /* ignore */ }
       if (atHome) setPos(null);
     }, t));
@@ -175,9 +190,9 @@ export default function Room() {
   useEffect(() => {
     if (!pos || !home || moveMs) return undefined;
     let at = Date.now();
-    try { at = JSON.parse(localStorage.getItem(PET_POS_KEY) || 'null')?.at || at; } catch { /* ignore */ }
+    try { at = JSON.parse(localStorage.getItem(posKey) || 'null')?.at || at; } catch { /* ignore */ }
     const id = setTimeout(() => {
-      if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(PET_POS_KEY); } catch { /* ignore */ } return; }
+      if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(posKey); } catch { /* ignore */ } return; }
       walkTo(home, { remember: false });
     }, Math.max(0, at + PET_STAY_MS - Date.now()));
     return () => clearTimeout(id);
@@ -387,7 +402,7 @@ export default function Room() {
         {scene.hall && <button type="button" aria-label={t('room_hall')} className={hot} style={box(scene.hall)} onClick={() => pick('hall')} />}
         {scene.table && (
           <button type="button" aria-label={t('room_table')} className={`${hot} z-[4]`} style={box(scene.table)} onClick={() => pick('table')}>
-            <img src="/beaver/table.webp" alt="" draggable="false" className="pointer-events-none h-full w-full" />
+            {scene.tableImg !== false && <img src="/beaver/table.webp" alt="" draggable="false" className="pointer-events-none h-full w-full" />}
           </button>
         )}
         {/* 蜘蛛網:超過 24 小時沒來長出來,點一下小河狸拿樹枝清掉 */}
@@ -400,7 +415,7 @@ export default function Room() {
         {anchor ? (
           anim && (
             <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs}
-              z={here.feet < 79 ? 3 : 5}
+              z={here.feet < (scene.behind ?? 79) ? 3 : 5}
               bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
               onBubble={feed}
               growl={anim === 'lying' || anim === 'belly' ? t('pet_growl') : null} />
