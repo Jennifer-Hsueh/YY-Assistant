@@ -751,7 +751,22 @@ input[type="time"] {
 @keyframes room-rain { from { background-position: 0 0; } to { background-position: -6% 100%; } }
 .room-ping { width: 1.6cqw; height: 1.6cqw; min-width: 8px; min-height: 8px; transform: translate(-50%, -150%); border-radius: 9999px; background: #FFD66B; box-shadow: 0 0 0 0 rgba(255, 214, 107, .7); animation: room-ping 2.2s ease-out infinite; }
 @keyframes room-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 214, 107, .7); } 80%, 100% { box-shadow: 0 0 0 10px rgba(255, 214, 107, 0); } }
-@media (prefers-reduced-motion: reduce) { .room-sun, .room-rain, .room-w-storm, .room-ping { animation: none; } }
+/* batch153 小河狸養成 */
+.pet-bob img { animation: pet-bob 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes pet-bob { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.015) translateY(-.4%); } }
+.pet-web { filter: brightness(.55) contrast(1.4); }
+.room-hot.pet-thought { background: rgba(255, 255, 255, .95); }
+.pet-thought { border: 1.5px solid rgba(90, 59, 34, .18); animation: pet-float 2.6s ease-in-out infinite; }
+.pet-thought-dot { position: absolute; left: 4%; bottom: -14%; width: 18%; aspect-ratio: 1; border-radius: 9999px; background: rgba(255, 255, 255, .95); border: 1.5px solid rgba(90, 59, 34, .18); }
+.pet-thought-dot::after { content: ''; position: absolute; left: -70%; bottom: -90%; width: 55%; aspect-ratio: 1; border-radius: 9999px; background: rgba(255, 255, 255, .95); border: 1.5px solid rgba(90, 59, 34, .18); }
+@keyframes pet-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+.pet-growl { color: #8A5A3B; text-shadow: 0 1px 0 #fff, 0 0 4px #fff; animation: pet-growl 1.4s ease-in-out infinite; white-space: nowrap; }
+@keyframes pet-growl { 0%, 100% { opacity: 0; transform: translateY(10%); } 30%, 70% { opacity: 1; transform: translateY(0) rotate(-4deg); } }
+.pet-fly { animation: pet-fly .7s ease-in forwards; }
+@keyframes pet-fly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--fx), var(--fy)) scale(.5); opacity: 0; } }
+.pet-web-out { animation: pet-web-out 1.3s ease-in forwards; }
+@keyframes pet-web-out { 0%, 40% { opacity: 1; } 100% { opacity: 0; transform: scale(.85) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .room-sun, .room-rain, .room-w-storm, .room-ping, .pet-bob img, .pet-thought, .pet-growl { animation: none; } }
 
 /* ───────── 介紹頁:活潑版(2026-11-13) ───────── */
 .landing { overflow-x: hidden; }

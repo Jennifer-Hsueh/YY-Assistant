@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 const { checkBudgetAfterExpense } = require('../services/budgetAlert');
 const { activeUserIds } = require('../lib/ledgers');
 const { sendPushToUser } = require('../services/fcmService');
@@ -79,6 +80,8 @@ async function createTransaction(req, res) {
     if (account_id) {
       await adjustAccountBalance(account_id, type === 'income' ? amount : -amount);
     }
+
+    await beaver.award(req, 'twig'); // 小河狸的樹枝(一天 1 枝)
 
     // 預算提醒(背景執行,失敗不影響記帳)
     checkBudgetAfterExpense(req.user.id, tx).catch((err) => console.error('[budgetAlert]', err));

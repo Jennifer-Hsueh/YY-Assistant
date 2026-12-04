@@ -176,6 +176,7 @@ app.use('/api/notes', noteRoutes);
 app.use('/api/friends', require('./routes/friendRoutes'));
 app.use('/api/ledgers', require('./routes/ledgerRoutes'));
 app.use('/api/anniversaries', require('./routes/anniversaryRoutes'));
+app.use('/api/beaver', require('./routes/beaverRoutes'));
 app.use('/api/slips', require('./routes/slipRoutes'));
 app.use('/api/payment-reports', require('./routes/paymentReportRoutes'));
 app.use('/api/books', require('./routes/bookRoutes'));

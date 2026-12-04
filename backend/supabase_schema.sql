@@ -612,3 +612,24 @@ alter table yy_accounts add column if not exists allow_negative boolean not null
 -- batch117:循環行程可設時間(選填,HH:MM;不填為全天)
 alter table yy_recurring_items add column if not exists start_time text check (start_time is null or start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');
 alter table yy_recurring_items add column if not exists end_time text check (end_time is null or end_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+-- batch153:小河狸養成(小魚、樹枝、棉花糖、蜘蛛網),記在伺服器,手機電腦同步
+create table if not exists yy_beaver (
+  user_id uuid primary key references yy_users(id) on delete cascade,
+  tz text,
+  fish_day date,
+  fish_today smallint not null default 0,
+  last_fed_at timestamptz,
+  last_visit_at timestamptz,
+  visit_day date,
+  webs smallint not null default 0,
+  twigs integer not null default 0,
+  twigs_total integer not null default 0,
+  twig_day date,
+  treats integer not null default 0,
+  treat_day date,
+  treat_today smallint not null default 0,
+  mood_day date,
+  updated_at timestamptz not null default now()
+);
+alter table yy_beaver enable row level security;

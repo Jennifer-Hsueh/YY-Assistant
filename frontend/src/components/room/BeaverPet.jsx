@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+
+// 小河狸養成的動畫(圖在 public/beaver,512×512 透明 webp,腳底在 y≈90.4%)
+// 每個動作是一串圖:ms = 每張停留時間,loop = 一直重複;沒 loop 的播完呼叫 onDone
+const r = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => `${p}-${String(a + i).padStart(2, '0')}`);
+const times = (arr, n) => Array.from({ length: n }, () => arr).flat();
+export const SEQ = {
+  sleep: { f: ['sleep-01', 'sleep-02', 'sleep-03', 'sleep-02'], ms: 900, loop: true },
+  wake: { f: r('wake', 1, 8), ms: 480 },
+  think: { f: ['eat-01-think'], loop: true, bob: true },
+  belly: { f: ['wake-09', 'wake-10'], ms: 800, loop: true },
+  lying: { f: ['wake-01'], loop: true, bob: true },
+  idle: { f: ['joy-01'], loop: true, bob: true },
+  full: { f: ['broom-01', 'broom-02', 'broom-03', 'broom-02'], ms: 380, loop: true },
+  eat: { f: times(['eat-02-chew', 'eat-03-open'], 4), ms: 280 },
+  joy: { f: [...r('joy', 1, 8), 'dance-03', 'joy-10'], ms: 260 },
+  joyShort: { f: ['joy-05', 'joy-06', 'joy-07', 'joy-08', 'dance-03', 'joy-10'], ms: 260 },
+  dance: { f: times(r('dance', 1, 4), 3), ms: 320 },
+  sweep: { f: ['sweep-01', 'sweep-02', 'sweep-03', 'sweep-02', 'sweep-01', 'sweep-02', 'sweep-03'], ms: 260 },
+  wait: { f: r('wait', 1, 16), ms: 280, loop: true },
+};
+export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'full' };
+// 有些圖的小河狸畫得比較高或低,往下(+)/往上(-)移,讓腳底對齊
+const DY = { sleep: 8.9, eat: -6, think: -6 };
+const src = (f) => `/beaver/${f}.webp`;
+
+const loaded = new Set();
+export function preload(names) {
+  for (const n of names) for (const f of SEQ[n]?.f || []) {
+    if (loaded.has(f)) continue;
+    loaded.add(f);
+    const img = new Image();
+    img.src = src(f);
+  }
+}
+
+// anchor: { cx: 中心 x%, feet: 腳底 y%, h: 圖高佔房間高度%, ratio: 房間寬÷高 }
+export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label }) {
+  const seq = SEQ[anim] || SEQ.idle;
+  const [i, setI] = useState(0);
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+
+  useEffect(() => {
+    setI(0);
+    if (seq.f.length === 1) return undefined;
+    let k = 0;
+    const id = setInterval(() => {
+      k += 1;
+      if (k >= seq.f.length) {
+        if (seq.loop) k = 0;
+        else { clearInterval(id); doneRef.current?.(anim); return; }
+      }
+      setI(k);
+    }, seq.ms);
+    return () => clearInterval(id);
+  }, [anim, seq]);
+
+  const frame = seq.f[Math.min(i, seq.f.length - 1)];
+  const h = anchor.h; // 佔房間高度的 %
+  const wPct = h / anchor.ratio; // 正方形圖:寬(佔房間寬 %)= 高% ÷ 房間寬高比
+  const key = anim === 'sleep' ? 'sleep' : frame.startsWith('eat') ? (frame === 'eat-01-think' ? 'think' : 'eat') : null;
+  const top = anchor.feet - h * 0.904 + (key ? (DY[key] * h) / 100 : 0);
+  const left = anchor.cx - wPct / 2;
+
+  return (
+    <>
+      <button type="button" aria-label={label} onClick={onTap}
+        className={`room-hot absolute z-[5] ${seq.bob ? 'pet-bob' : ''}`}
+        style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0 }}>
+        <img src={src(frame)} alt="" draggable="false" className="pointer-events-none h-full w-full" />
+      </button>
+      {/* 想著小魚的泡泡:點小魚就能餵食 */}
+      {bubble && (
+        <button type="button" onClick={onBubble} aria-label={bubble.label}
+          className="pet-thought room-hot absolute z-[6] flex items-center justify-center rounded-full shadow-md"
+          style={{ left: `${anchor.cx + wPct * (anim === 'lying' ? 0.12 : 0.18)}%`, top: `${anchor.feet - h * (anim === 'lying' ? 0.78 : 0.98)}%`, width: `${wPct * 0.36}%`, aspectRatio: '1' }}>
+          <img src={bubble.img} alt="" className="pointer-events-none w-[68%]" draggable="false" />
+          <i className="pet-thought-dot" />
+        </button>
+      )}
+      {growl && (
+        <span className="pet-growl pointer-events-none absolute z-[6] font-semibold"
+          style={anim === 'lying' ? { left: `${anchor.cx - wPct * 0.12}%`, top: `${anchor.feet - h * 0.62}%`, fontSize: `${wPct * 0.09}cqw` } : { left: `${anchor.cx + wPct * 0.2}%`, top: `${anchor.feet - h * 0.42}%`, fontSize: `${wPct * 0.09}cqw` }}>{growl}</span>
+      )}
+    </>
+  );
+}
+
+// 吃東西時:小魚/棉花糖從泡泡飛進嘴裡
+export function FlyingFood({ anchor, img }) {
+  const wPct = anchor.h / anchor.ratio;
+  return (
+    <img src={img} alt="" className="pet-fly pointer-events-none absolute z-[7]"
+      style={{ left: `${anchor.cx + wPct * 0.2}%`, top: `${anchor.feet - anchor.h * 0.95}%`, width: `${wPct * 0.25}%`, '--fx': `${-wPct * 0.2}cqw`, '--fy': `${wPct * 0.32}cqw` }} />
+  );
+}

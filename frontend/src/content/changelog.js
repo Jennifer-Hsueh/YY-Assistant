@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-04', short: ['照顧小河狸', 'Care for Beaver'], detail: ['小河狸會動了！想吃小魚時點泡泡餵牠；記帳、行程拿樹枝，寫筆記、選心情拿棉花糖，太久沒來會長蜘蛛網。', 'Beaver now moves! Tap the fish bubble to feed it; earn twigs from events and spending, cotton candy from notes and moods; cobwebs grow if you stay away.'] },
   { date: '2026-12-03', short: ['新的書背', 'New spines'], detail: ['月刊和年鑑換上新的書背，比較寬、看得更清楚。', 'Monthly books and the yearbook have new, wider spines.'] },
   { date: '2026-11-30', short: ['書背放大挑書', 'Pick books by spine'], detail: ['在書櫃點書會放大書背，左右滑動挑一本再打開。', 'Tap a book to see big spines; swipe to choose one and open it.'] },
   { date: '2026-11-30', short: ['logo 顏色更清楚', 'Clearer logo'], detail: ['左上角與選單的 logo 改成完全不透明，顏色更鮮明。', 'The logo at the top and in the menu is now fully opaque and brighter.'] },

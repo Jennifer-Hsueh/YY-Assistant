@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 
 // 九種心情;rainbow 為舊資料,仍接受
 const MOODS = ['question', 'angry', 'rainy', 'storm', 'love', 'sunny', 'cloudy', 'exclaim', 'flower', 'rainbow'];
@@ -37,6 +38,7 @@ async function setMood(req, res) {
       .select('date, mood')
       .single();
     if (error) throw error;
+    await beaver.award(req, 'mood', { date }); // 選今天的心情:棉花糖(一天只算一次)
     return res.json({ mood: data });
   } catch (err) {
     console.error('[moodController.setMood]', err);

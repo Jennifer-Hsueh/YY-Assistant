@@ -6,6 +6,7 @@ import { useIsDesktop } from '../lib/useIsDesktop';
 import { moodEmoji } from '../lib/moods';
 import { ymd } from '../lib/recurrence';
 import { Card, CardContent } from '../components/ui/card';
+import BeaverPet, { BASE, FlyingFood, preload } from '../components/room/BeaverPet';
 
 // 小河狸的家:房間圖(public/room)上的東西都可以點——月曆=今天行程、To Do=待辦、窗戶=今天心情的天氣、
 // 相框=日常時光的照片、書櫃=月刊書櫃、檯燈=開關燈、小河狸=說一句話。座標是圖片寬高的百分比 [左, 上, 右, 下]
@@ -24,24 +25,105 @@ const SCENES = {
     src: '/room/room-wide.webp', mask: '/room/room-wide-win.png', w: 1600, h: 795,
     calendar: [11.7, 31.4, 16.1, 39.0], todo: [19.7, 35.2, 24.9, 47.5], windows: [[26.0, 28.0, 40.0, 51.5], [73.5, 30.5, 86.5, 54.2]], frame: [90.2, 37.5, 94.25, 46.3],
     chest: [7, 69, 17.2, 82.5], shelves: [[6.5, 41, 23, 68], [61, 34, 71, 78]], beaver: [76.5, 56, 87, 83], lamps: [[22.5, 17, 28.5, 30], [70.5, 17, 76.5, 30]], hall: [47, 36, 58, 78],
+    // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
+    pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
+    // 蜘蛛網:1 階段只有第一個,2 階段全部;flip = 左右翻轉(網的角在左上)
+    webs: [{ l: 85, t: 23, w: 8 }, { l: 16.5, t: 19.5, w: 8, flip: true }, { l: 52.5, t: 27.5, w: 4.5 }],
   },
 };
 
 const WEATHER = { sunny: 'sun', flower: 'sun', love: 'sun', exclaim: 'sun', cloudy: 'cloud', question: 'cloud', rainy: 'rain', angry: 'storm', storm: 'storm' };
 
 const box = ([l, t, r, b]) => ({ left: `${l}%`, top: `${t}%`, width: `${r - l}%`, height: `${b - t}%` });
+// 手機版的房間圖還有舊的小河狸,沒有小河狸的手機圖到了之前,手機也先用電腦版的房間
+const MOBILE_READY = false;
 
 export default function Room() {
   const { t, language } = useLanguage();
   const isDesktop = useIsDesktop();
   // 手機版:每次打開隨機一個場景(小河狸坐著喝咖啡/走來走去)
   const [mobileScene] = useState(() => (Math.random() < 0.5 ? 'sit' : 'walk'));
-  const scene = SCENES[isDesktop ? 'wide' : mobileScene];
+  const scene = SCENES[isDesktop || !MOBILE_READY ? 'wide' : mobileScene];
+  const anchor = scene.pet ? { ...scene.pet, ratio: scene.w / scene.h } : null;
+  const [bv, setBv] = useState(null); // 伺服器上的小河狸狀態
+  const [anim, setAnim] = useState(null); // 正在播的動作
+  const [busy, setBusy] = useState(false);
+  const [flying, setFlying] = useState(null);
+  const [sweeping, setSweeping] = useState(false);
   const [data, setData] = useState(null);
   const [focus, setFocus] = useState(null); // 'calendar' | 'todo' | 'window' | 'frame' | 'shelf' | 'hall'
   const [night, setNight] = useState(false);
   const [line, setLine] = useState(null);
   const [lineIdx, setLineIdx] = useState(0);
+
+  // 小河狸:打開房間就記一次「進房間」;每 5 分鐘重新看一次狀態(肚子餓會隨時間變)
+  useEffect(() => {
+    let alive = true;
+    const load = (first) => api.getBeaver().then(({ beaver }) => {
+      if (!alive) return;
+      setBv(beaver);
+      if (!first) return;
+      const base = BASE[beaver.state];
+      preload([base]);
+      if (beaver.away_days >= 2 && beaver.state !== 'sleep') setAnim('wait');
+      else if (beaver.wake && beaver.state !== 'sleep') setAnim('wake');
+      else setAnim(base);
+      setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle']), 1500);
+    }).catch(() => { if (alive && first) setAnim('idle'); }); // 讀不到(例如 SQL 還沒跑)也讓小河狸站著
+    load(true);
+    const id = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 5 * 60e3);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  // 狀態變了(例如時間到了開始想小魚):沒在播一次性的動作時,換成新的樣子
+  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait'];
+  useEffect(() => {
+    if (bv && anim && !ONESHOT.includes(anim) && anim !== BASE[bv.state]) setAnim(BASE[bv.state]);
+  }, [bv]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function animDone(name) {
+    if (name === 'eat') { setAnim(flying?.after || 'joyShort'); setFlying(null); return; }
+    setAnim(BASE[bv?.state] || 'idle');
+  }
+  async function feed() {
+    if (busy || !bv?.can_feed) return;
+    setBusy(true);
+    try {
+      const { beaver } = await api.feedBeaver();
+      setFlying({ img: '/beaver/fish.webp', after: beaver.was === 'lying' ? 'joy' : 'joyShort' });
+      setAnim('eat');
+      setBv((b) => ({ ...b, ...beaver }));
+    } catch (e) {
+      if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
+    } finally { setBusy(false); }
+  }
+  async function eatTreat() {
+    if (busy || !bv?.treats) return;
+    setBusy(true);
+    try {
+      const { beaver } = await api.beaverTreat();
+      setBv((b) => ({ ...b, ...beaver }));
+      setFocus(null);
+      setFlying({ img: '/beaver/cotton-candy.webp', after: 'dance' });
+      setAnim('eat');
+    } catch (e) {
+      if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
+      setLine(e.data?.error === 'sleeping' ? t('pet_sleeping') : null);
+    } finally { setBusy(false); }
+  }
+  async function sweepWebs() {
+    if (busy || !bv?.webs || bv.state === 'sleep') return;
+    setBusy(true);
+    setSweeping(true);
+    setAnim('sweep');
+    try {
+      await api.clearWebs();
+      setTimeout(() => { setBv((b) => ({ ...b, webs: 0 })); setSweeping(false); }, 1400);
+    } catch { setSweeping(false); } finally { setBusy(false); }
+  }
+  function tapPet() {
+    if (anim === 'wait') { setAnim('joy'); return; }
+    talk();
+  }
 
   useEffect(() => {
     const now = new Date();
@@ -82,8 +164,9 @@ export default function Room() {
 
   // 小河狸說的話:依今天的紀錄輪流說
   const lines = useMemo(() => {
-    if (!data) return [t('room_hi')];
-    const out = [t('room_hi')];
+    const pet = bv ? t(`pet_say_${bv.state}`) : null;
+    if (!data) return [pet || t('room_hi')];
+    const out = pet ? [pet, t('room_hi')] : [t('room_hi')];
     if (data.events.length) out.push(t('room_events').replace('{n}', data.events.length).replace('{title}', data.events[0].title));
     else out.push(t('room_no_events'));
     if (data.notes.length) out.push(t('room_todos').replace('{n}', data.notes.length));
@@ -93,7 +176,7 @@ export default function Room() {
     if (data.posts.length) out.push(t('room_posts_week').replace('{n}', data.posts.length));
     out.push(t('room_tip'));
     return out;
-  }, [data, weather, t]);
+  }, [data, weather, t, bv]);
 
   function talk() {
     setLine(lines[lineIdx % lines.length]);
@@ -112,7 +195,7 @@ export default function Room() {
   const calW = cal[2] - cal[0];
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-6 pb-40 md:max-w-5xl md:px-8 md:py-10">
+    <div className="mx-auto max-w-xl px-4 py-6 pb-40 md:max-w-6xl md:px-6 md:py-10 xl:max-w-7xl">
       <h1 className="page-title-row page-title mb-1 text-lg font-semibold">{t('nav_room')}</h1>
       <p className="mb-3 text-sm text-muted-foreground">{t('room_hint')}</p>
 
@@ -168,7 +251,29 @@ export default function Room() {
         <button type="button" aria-label={t('room_chest')} className={hot} style={box(scene.chest)} onClick={() => pick('chest')} />
         {scene.lamps.map((l, i) => <button key={i} type="button" aria-label={t('room_lamp')} className={hot} style={box(l)} onClick={() => setNight((v) => !v)} />)}
         {scene.hall && <button type="button" aria-label={t('room_hall')} className={hot} style={box(scene.hall)} onClick={() => pick('hall')} />}
-        <button type="button" aria-label="🦫" className={`${hot} room-beaver`} style={box(scene.beaver)} onClick={talk} />
+        {scene.table && (
+          <button type="button" aria-label={t('room_table')} className={`${hot} z-[4]`} style={box(scene.table)} onClick={() => pick('table')}>
+            <img src="/beaver/table.webp" alt="" draggable="false" className="pointer-events-none h-full w-full" />
+          </button>
+        )}
+        {/* 蜘蛛網:超過 24 小時沒來長出來,點一下小河狸拿樹枝清掉 */}
+        {scene.webs && bv?.webs > 0 && scene.webs.slice(0, bv.webs >= 2 ? scene.webs.length : 1).map((w, i) => (
+          <button key={i} type="button" aria-label={t('pet_web')} onClick={sweepWebs}
+            className={`${hot} z-[4] ${sweeping ? 'pet-web-out' : ''}`} style={{ left: `${w.l}%`, top: `${w.t}%`, width: `${w.w}%`, aspectRatio: '1', padding: 0 }}>
+            <img src="/beaver/web.webp" alt="" draggable="false" className="pet-web pointer-events-none h-full w-full" style={w.flip ? { transform: 'scaleX(-1)' } : undefined} />
+          </button>
+        ))}
+        {anchor ? (
+          anim && (
+            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫"
+              bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
+              onBubble={feed}
+              growl={anim === 'lying' || anim === 'belly' ? t('pet_growl') : null} />
+          )
+        ) : (
+          <button type="button" aria-label="🦫" className={`${hot} room-beaver`} style={box(scene.beaver)} onClick={talk} />
+        )}
+        {flying && anchor && <FlyingFood key={flying.img + anim} anchor={anchor} img={flying.img} />}
 
         {line && (
           <span key={line} className="guide-bubble pointer-events-none absolute z-10 rounded-2xl border bg-white px-3 py-1.5 text-[13px] leading-snug shadow-lg md:text-sm"
@@ -177,8 +282,19 @@ export default function Room() {
           </span>
         )}
         {/* 讓人知道小河狸可以點 */}
-        <span className="room-ping pointer-events-none absolute" style={{ left: `${(bl + br) / 2}%`, top: `${bt}%` }} />
+        {!anchor && <span className="room-ping pointer-events-none absolute" style={{ left: `${(bl + br) / 2}%`, top: `${bt}%` }} />}
       </div>
+
+      {/* 小河狸今天的小魚、存的樹枝和棉花糖 */}
+      {bv && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1"><img src="/beaver/fish.webp" alt="" className="h-4 w-auto" />{bv.fish_today}/{bv.fish_max}</span>
+          <span className="flex items-center gap-1"><img src="/beaver/twig.webp" alt="" className="h-3 w-auto" />{bv.twigs}</span>
+          <button type="button" onClick={() => pick('chest')} className="flex items-center gap-1 hover:text-foreground"><img src="/beaver/cotton-candy.webp" alt="" className="h-4 w-auto" />{bv.treats}</button>
+          {bv.state === 'sleep' && <span>💤 {t('pet_sleeping')}</span>}
+          {bv.state === 'full' && <span>🧹 {t('pet_full')}</span>}
+        </div>
+      )}
 
       {focus && (
         <Card className="guide-bubble mx-auto mt-3 max-w-xl">
@@ -243,7 +359,25 @@ export default function Room() {
             )}
             {focus === 'chest' && (
               <>
-                <p className="font-medium">📦 {t('room_chest_title')}</p>
+                <p className="font-medium">📦 {t('room_chest')}</p>
+                {!bv ? <p className="text-muted-foreground">{t('loading')}</p> : (
+                  <>
+                    <p className="flex items-center gap-2"><img src="/beaver/twig.webp" alt="" className="h-4 w-auto" />{t('pet_twigs').replace('{n}', bv.twigs)}<span className="text-xs text-muted-foreground">{t('pet_house').replace('{n}', bv.house_twigs).replace('{max}', bv.house_max)}</span></p>
+                    <p className="flex items-center gap-2"><img src="/beaver/cotton-candy.webp" alt="" className="h-5 w-auto" />{t('pet_treats').replace('{n}', bv.treats)}</p>
+                    {bv.treats > 0 && (
+                      <button type="button" disabled={busy || bv.state === 'sleep'} onClick={eatTreat}
+                        className="rounded-full border border-border px-3 py-1 text-sm hover:bg-muted disabled:opacity-40">
+                        {bv.state === 'sleep' ? t('pet_sleeping') : t('pet_give_treat')}
+                      </button>
+                    )}
+                    <p className="text-xs text-muted-foreground">{t('pet_how')}</p>
+                  </>
+                )}
+              </>
+            )}
+            {focus === 'table' && (
+              <>
+                <p className="font-medium">📖 {t('room_chest_title')}</p>
                 {!data ? <p className="text-muted-foreground">{t('loading')}</p> : data.posts.length === 0 ? <p className="text-muted-foreground">{t('room_no_posts')}</p> : (
                   <ul className="space-y-2">
                     {data.posts.slice(0, 6).map((x) => (

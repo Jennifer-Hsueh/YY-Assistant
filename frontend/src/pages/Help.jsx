@@ -78,8 +78,11 @@ const SECTIONS = {
     { title: '小河狸的家', items: [
       '網頁版在左側選單，手機版點右上角的沙發圖示。房間裡的東西都可以點：',
       '月曆顯示今天的日期，點了看今天的行程；To Do 上的數字是還沒完成的待辦。',
-      '窗外的天氣會跟著今天的心情變；相框會掛上一張日常時光的照片；點書櫃打開月刊書櫃；箱子裡收著這一週的微光拾憶；點檯燈可以開關燈。',
+      '窗外的天氣會跟著今天的心情變；相框會掛上一張日常時光的照片；點書櫃打開月刊書櫃；書桌上的書收著這一週的微光拾憶；木箱裡放著存下來的樹枝和棉花糖；點檯燈可以開關燈。',
       '點小河狸，牠會跟你說說今天的事。',
+      '照顧小河狸：牠 06:00 起床、23:00 睡覺。肚子餓時頭上會冒出想著小魚的泡泡，點小魚就能餵牠；兩次至少隔 3 小時，一天最多 5 隻，吃滿 5 隻牠會開始打掃。太久沒吃會摸肚子，再久會餓到躺在地上。',
+      '新增行程或記帳可以拿到樹枝（一天 1 枝），存到 99 枝可以蓋新房間；寫墨箋絮語、微光拾憶或選今天的心情可以拿到棉花糖（一天最多 2 個），點木箱就能餵牠吃，牠會開心跳舞。',
+      '超過一天沒來，房間會長蜘蛛網，點一下小河狸就會拿樹枝把它清掉。',
     ] },
     { title: '日常時光（完整版）', items: [
       '貼上生活裡的小照片，只有你自己看得到。網頁版在左側選單，手機版點右上角的相片圖示。小河狸的家的相框也會掛上一張。',
@@ -208,8 +211,11 @@ const SECTIONS = {
     { title: "Beaver's home", items: [
       'Find it in the left menu on the web, or tap the armchair icon at the top right on mobile. Everything in the room can be tapped:',
       'The calendar shows today’s date; tap it to see today’s events. The number on the To Do note is how many to-dos are left.',
-      'The weather outside follows today’s mood, the frame shows a photo from Daily moments, the bookshelf opens your monthly books, the chest holds this week’s Glimmers, and the lamp turns the light on and off.',
+      'The weather outside follows today’s mood, the frame shows a photo from Daily moments, the bookshelf opens your monthly books, the book on the desk holds this week’s Glimmers, the chest keeps your saved twigs and cotton candy, and the lamp turns the light on and off.',
       'Tap Beaver to hear a little about your day.',
+      'Caring for Beaver: it wakes at 6:00 and sleeps at 23:00. When it’s hungry, a bubble with a fish appears; tap the fish to feed it. Feeds are at least 3 hours apart, up to 5 a day; after 5 it starts tidying up. Wait too long and it rubs its tummy, then lies on the floor from hunger.',
+      'Add an event or a transaction to get a twig (1 a day); 99 twigs build a new room. Write an Ink Note, a Glimmer, or pick today’s mood to get cotton candy (up to 2 a day). Tap the chest to feed it and Beaver will dance.',
+      'Stay away for more than a day and cobwebs appear; tap one and Beaver sweeps it away with a twig.',
     ] },
     { title: 'Daily moments (Complete plan)', items: [
       'Keep little photos from your days, just for you. On the web it’s in the left menu; on mobile, tap the photos icon at the top right.',

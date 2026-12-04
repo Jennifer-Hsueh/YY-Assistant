@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 const F = require('../lib/friends');
 const C = require('../lib/calendars');
 const { sendPushToUser } = require('../services/fcmService');
@@ -173,6 +174,7 @@ async function createEvent(req, res) {
       .select()
       .single();
     if (error) throw error;
+    await beaver.award(req, 'twig'); // 小河狸的樹枝(一天 1 枝)
     if (cal) {
       // 共用行事曆不另外邀請,直接通知其他成員
       const others = (await C.activeUserIds(cal)).filter((x) => x !== req.user.id);

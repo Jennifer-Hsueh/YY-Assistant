@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 const images = require('../services/communityImages');
 const moderation = require('../services/moderation');
 const F = require('../lib/friends');
@@ -258,6 +259,7 @@ async function createPost(req, res) {
       .select()
       .single();
     if (error) throw error;
+    await beaver.award(req, 'treat'); // 小河狸的棉花糖(僅自己可見也算)
     const [post] = await decorate([data], req.user.id);
     return res.status(201).json({ post });
   } catch (err) {

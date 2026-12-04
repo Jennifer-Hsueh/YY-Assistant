@@ -60,6 +60,8 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     if (token) headers.Authorization = `Bearer ${token}`;
   }
   try { const ledger = localStorage.getItem(LEDGER_KEY); if (auth && ledger) headers['X-Ledger'] = ledger; } catch { /* ignore */ }
+  // 使用者所在時區(小河狸的一天、每日獎勵上限依這個時區計算)
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (auth && tz) headers['X-TZ'] = tz; } catch { /* ignore */ }
 
   let res;
   try {
@@ -88,6 +90,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     const err = new Error(data.error || (res.status >= 500 ? '伺服器發生錯誤，請稍後再試' : `操作失敗（${res.status}）`));
     err.status = res.status; // 429 = 嘗試次數過多
     err.code = data.code;
+    err.data = data;
     // 方案不允許(例如到期後):重新讀取方案,畫面上的按鈕會跟著更新
     // 記住的帳本已經不存在(被刪除或換了帳號):回到預設帳本
     if (data.code === 'LEDGER_NOT_FOUND' && localStorage.getItem(LEDGER_KEY)) {
@@ -174,6 +177,11 @@ getExchangeRate: (from, to) => request(`/exchange-rate?from=${from}&to=${to}`),
   deleteBudget: (id) => request(`/budgets/${id}`, { method: 'DELETE' }),
   listMoods: (params = {}) => request(`/moods?${new URLSearchParams(params).toString()}`),
   setMood: (date, mood) => request(`/moods/${date}`, { method: 'PUT', body: { mood } }),
+  // 小河狸養成
+  getBeaver: () => request('/beaver'),
+  feedBeaver: () => request('/beaver/feed', { method: 'POST' }),
+  beaverTreat: () => request('/beaver/treat', { method: 'POST' }),
+  clearWebs: () => request('/beaver/webs/clear', { method: 'POST' }),
   listNotes: (params = {}) => request(`/notes?${new URLSearchParams(params).toString()}`),
   createNote: (content) => request('/notes', { method: 'POST', body: { content } }),
   updateNote: (id, payload) => request(`/notes/${id}`, { method: 'PUT', body: payload }),

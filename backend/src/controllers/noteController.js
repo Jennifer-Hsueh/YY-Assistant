@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 
 // 墨箋絮語:隨手記事(短便條),可打勾完成
 const MAX_LEN = 2000;
@@ -45,6 +46,7 @@ async function createNote(req, res) {
       .select('id, content, is_done, done_at, created_at, updated_at')
       .single();
     if (error) throw error;
+    await beaver.award(req, 'treat'); // 小河狸的棉花糖
     return res.status(201).json({ note: data });
   } catch (err) {
     console.error('[noteController.createNote]', err);
