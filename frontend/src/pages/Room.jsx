@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -27,6 +27,8 @@ const SCENES = {
     chest: [7, 69, 17.2, 82.5], shelves: [[6.5, 41, 23, 68], [61, 34, 71, 78]], beaver: [76.5, 56, 87, 83], lamps: [[22.5, 17, 28.5, 30], [70.5, 17, 76.5, 30]], hall: [47, 36, 58, 78],
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
     pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
+    // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
+    floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
     // 蜘蛛網:1 階段只有第一個,2 階段全部;flip = 左右翻轉(網的角在左上)
     webs: [{ l: 85, t: 23, w: 8 }, { l: 16.5, t: 19.5, w: 8, flip: true }, { l: 52.5, t: 27.5, w: 4.5 }],
   },
@@ -37,6 +39,19 @@ const WEATHER = { sunny: 'sun', flower: 'sun', love: 'sun', exclaim: 'sun', clou
 const box = ([l, t, r, b]) => ({ left: `${l}%`, top: `${t}%`, width: `${r - l}%`, height: `${b - t}%` });
 // 手機版的房間圖還有舊的小河狸,沒有小河狸的手機圖到了之前,手機也先用電腦版的房間
 const MOBILE_READY = false;
+const PET_POS_KEY = 'yy_pet_pos';
+const PET_STAY_MS = 60 * 60e3; // 停在別處 1 小時後走回窗戶前
+const PET_SPEED = 11; // 每秒走房間寬度的 11%
+const inFloor = (floor, x, y) => !!floor && floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
+// 越往房間後面越小
+const depth = (feet, base) => Math.min(1.1, Math.max(0.45, 1 + (feet - base) * 0.03));
+// 直線走得過去就直接走;中間會經過牆或家具時,先走到前面的地板(y 81)再過去
+function route(floor, from, to, ratio) {
+  const ok = (a, b) => Array.from({ length: 13 }, (_, i) => i / 12).every((k) => inFloor(floor, a.cx + (b.cx - a.cx) * k, a.feet + (b.feet - a.feet) * k));
+  if (ok(from, to)) return [to];
+  const front = (p) => ({ cx: Math.min(91, Math.max(22, p.cx)), feet: 81 });
+  return [front(from), front(to), to].filter((p, i, arr) => i === 0 || p.cx !== arr[i - 1].cx || p.feet !== arr[i - 1].feet);
+}
 
 export default function Room() {
   const { t, language } = useLanguage();
@@ -44,7 +59,19 @@ export default function Room() {
   // 手機版:每次打開隨機一個場景(小河狸坐著喝咖啡/走來走去)
   const [mobileScene] = useState(() => (Math.random() < 0.5 ? 'sit' : 'walk'));
   const scene = SCENES[isDesktop || !MOBILE_READY ? 'wide' : mobileScene];
-  const anchor = scene.pet ? { ...scene.pet, ratio: scene.w / scene.h } : null;
+  // 小河狸站的位置:點地板會走過去,停在那裡超過 1 小時就走回窗戶前(記在這台裝置)
+  const home = scene.pet ? { cx: scene.pet.cx, feet: scene.pet.feet } : null;
+  const [pos, setPos] = useState(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(PET_POS_KEY) || 'null');
+      if (p && Date.now() - p.at < PET_STAY_MS && inFloor(SCENES.wide.floor, p.cx, p.feet)) return { cx: p.cx, feet: p.feet };
+    } catch { /* ignore */ }
+    return null;
+  });
+  const [moveMs, setMoveMs] = useState(0);
+  const walkRef = useRef([]);
+  const here = pos || home;
+  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * depth(here.feet, scene.pet.feet), ratio: scene.w / scene.h } : null;
   const [bv, setBv] = useState(null); // 伺服器上的小河狸狀態
   const [anim, setAnim] = useState(null); // 正在播的動作
   const [busy, setBusy] = useState(false);
@@ -75,7 +102,64 @@ export default function Room() {
     return () => { alive = false; clearInterval(id); };
   }, []);
   // 狀態變了(例如時間到了開始想小魚):沒在播一次性的動作時,換成新的樣子
-  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait'];
+  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait', 'walkR', 'walkL'];
+
+  // 走到某一點:一段一段走(中間會經過不能站的地方時,先走到前面的地板再過去)
+  function walkTo(target, remember = true) {
+    walkRef.current.forEach(clearTimeout);
+    walkRef.current = [];
+    const r = scene.w / scene.h;
+    const pts = route(scene.floor, here, target, r);
+    let t = 0;
+    let prev = here;
+    for (const p of pts) {
+      const dist = Math.hypot(p.cx - prev.cx, (p.feet - prev.feet) / r);
+      const ms = Math.max(250, (dist / PET_SPEED) * 1000);
+      const dir = p.cx >= prev.cx ? 'walkR' : 'walkL';
+      walkRef.current.push(setTimeout(() => { setMoveMs(ms); setAnim(dir); setPos(p); }, t));
+      t += ms;
+      prev = p;
+    }
+    walkRef.current.push(setTimeout(() => {
+      setMoveMs(0);
+      setAnim((a) => (a === 'walkR' || a === 'walkL' ? BASE[bvRef.current?.state] || 'idle' : a));
+      const atHome = Math.abs(target.cx - home.cx) < 0.5 && Math.abs(target.feet - home.feet) < 0.5;
+      try {
+        if (atHome || !remember) localStorage.removeItem(PET_POS_KEY);
+        else localStorage.setItem(PET_POS_KEY, JSON.stringify({ ...target, at: Date.now() }));
+      } catch { /* ignore */ }
+      if (atHome) setPos(null);
+    }, t));
+  }
+  const bvRef = useRef(bv);
+  bvRef.current = bv;
+  useEffect(() => () => walkRef.current.forEach(clearTimeout), []);
+  // 停在別的地方超過 1 小時:自己走回窗戶前
+  useEffect(() => {
+    if (!pos || !home || moveMs) return undefined;
+    let at = Date.now();
+    try { at = JSON.parse(localStorage.getItem(PET_POS_KEY) || 'null')?.at || at; } catch { /* ignore */ }
+    const id = setTimeout(() => {
+      if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(PET_POS_KEY); } catch { /* ignore */ } return; }
+      walkTo(home, false);
+    }, Math.max(0, at + PET_STAY_MS - Date.now()));
+    return () => clearTimeout(id);
+  }, [pos, moveMs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 點地板:能走的時候走過去;睡覺、躺著、打掃時說一句話
+  function tapFloor(e) {
+    if (!scene.floor || !anchor) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * 100;
+    const feet = ((e.clientY - rect.top) / rect.height) * 100;
+    if (!inFloor(scene.floor, cx, feet)) return;
+    if (['sleep', 'lying', 'full'].includes(bv?.state) && !['walkR', 'walkL'].includes(anim)) {
+      say(t(`pet_say_${bv.state}`));
+      return;
+    }
+    if (anim && ONESHOT.includes(anim) && anim !== 'walkR' && anim !== 'walkL') return; // 正在吃東西、跳舞…
+    walkTo({ cx, feet });
+  }
   useEffect(() => {
     if (bv && anim && !ONESHOT.includes(anim) && anim !== BASE[bv.state]) setAnim(BASE[bv.state]);
   }, [bv]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,6 +262,11 @@ export default function Room() {
     return out;
   }, [data, weather, t, bv]);
 
+  function say(text) {
+    setLine(text);
+    clearTimeout(sayRef.current);
+    sayRef.current = setTimeout(() => setLine(null), 3500);
+  }
   function talk() {
     setLine(lines[lineIdx % lines.length]);
     setLineIdx((i) => i + 1);
@@ -190,7 +279,9 @@ export default function Room() {
 
   const pick = (k) => setFocus((f) => (f === k ? null : k));
   const hot = 'room-hot absolute rounded-md';
-  const [bl, bt, br] = scene.beaver;
+  const sayRef = useRef(null);
+  const petW = anchor ? anchor.h / anchor.ratio : 0;
+  const [bl, bt, br] = anchor ? [anchor.cx - petW / 2, anchor.feet - anchor.h * 0.72, anchor.cx + petW / 2] : scene.beaver;
   const cal = scene.calendar;
   const calW = cal[2] - cal[0];
 
@@ -200,7 +291,7 @@ export default function Room() {
       <p className="mb-3 text-sm text-muted-foreground">{t('room_hint')}</p>
 
       <div className="room-stage relative mx-auto w-full select-none" style={{ aspectRatio: `${scene.w} / ${scene.h}`, containerType: 'inline-size' }}>
-        <img src={scene.src} alt="" className={`absolute inset-0 h-full w-full transition-[filter] duration-500 ${night ? 'room-night' : ''}`} draggable="false" />
+        <img src={scene.src} alt="" onClick={tapFloor} className={`absolute inset-0 h-full w-full transition-[filter] duration-500 ${night ? 'room-night' : ''}`} draggable="false" />
 
         {/* 夜晚:檯燈的光 */}
         {night && scene.lamps.map((l, i) => (
@@ -265,7 +356,8 @@ export default function Room() {
         ))}
         {anchor ? (
           anim && (
-            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫"
+            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs}
+              z={here.feet < 79 ? 3 : 5}
               bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
               onBubble={feed}
               growl={anim === 'lying' || anim === 'belly' ? t('pet_growl') : null} />

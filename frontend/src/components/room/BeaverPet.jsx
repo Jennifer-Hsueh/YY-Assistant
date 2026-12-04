@@ -18,10 +18,15 @@ export const SEQ = {
   dance: { f: times(r('dance', 1, 4), 3), ms: 320 },
   sweep: { f: ['sweep-01', 'sweep-02', 'sweep-03', 'sweep-02', 'sweep-01', 'sweep-02', 'sweep-03'], ms: 260 },
   wait: { f: r('wait', 1, 16), ms: 280, loop: true },
+  // 走路(用「等你」那組的走路 4 張):往右 01–04、往左 09–12
+  walkR: { f: r('wait', 1, 4), ms: 170, loop: true },
+  walkL: { f: r('wait', 9, 12), ms: 170, loop: true },
 };
 export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'full' };
 // 有些圖的小河狸畫得比較高或低,往下(+)/往上(-)移,讓腳底對齊
 const DY = { sleep: 8.9, eat: -6, think: -6 };
+// 走路的圖小河狸不在正中間,左右移一點讓身體跟站著時對齊(佔圖寬的比例)
+const DX = { walkR: 0.027, walkL: -0.148 };
 const src = (f) => `/beaver/${f}.webp`;
 
 const loaded = new Set();
@@ -35,7 +40,7 @@ export function preload(names) {
 }
 
 // anchor: { cx: 中心 x%, feet: 腳底 y%, h: 圖高佔房間高度%, ratio: 房間寬÷高 }
-export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label }) {
+export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label, moveMs = 0, z = 5 }) {
   const seq = SEQ[anim] || SEQ.idle;
   const [i, setI] = useState(0);
   const doneRef = useRef(onDone);
@@ -61,13 +66,14 @@ export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubbl
   const wPct = h / anchor.ratio; // 正方形圖:寬(佔房間寬 %)= 高% ÷ 房間寬高比
   const key = anim === 'sleep' ? 'sleep' : frame.startsWith('eat') ? (frame === 'eat-01-think' ? 'think' : 'eat') : null;
   const top = anchor.feet - h * 0.904 + (key ? (DY[key] * h) / 100 : 0);
-  const left = anchor.cx - wPct / 2;
+  const left = anchor.cx - wPct / 2 + (DX[anim] || 0) * wPct;
+  const move = moveMs ? { transition: `left ${moveMs}ms linear, top ${moveMs}ms linear, width ${moveMs}ms linear, height ${moveMs}ms linear` } : null;
 
   return (
     <>
       <button type="button" aria-label={label} onClick={onTap}
-        className={`room-hot absolute z-[5] ${seq.bob ? 'pet-bob' : ''}`}
-        style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0 }}>
+        className={`room-hot absolute ${seq.bob ? 'pet-bob' : ''}`}
+        style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0, zIndex: z, ...move }}>
         <img src={src(frame)} alt="" draggable="false" className="pointer-events-none h-full w-full" />
       </button>
       {/* 想著小魚的泡泡:點小魚就能餵食 */}
