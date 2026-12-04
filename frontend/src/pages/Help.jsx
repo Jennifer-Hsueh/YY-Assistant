@@ -83,7 +83,7 @@ const SECTIONS = {
       '照顧小河狸：牠 06:00 起床、23:00 睡覺。肚子餓時頭上會冒出想著小魚的泡泡，點小魚就能餵牠；兩次至少隔 3 小時，一天最多 5 隻，吃滿 5 隻牠會開始打掃。太久沒吃會摸肚子，再久會餓到躺在地上。',
       '新增行程或記帳可以拿到樹枝（一天 1 枝），存到 99 枝可以蓋新房間；寫墨箋絮語、微光拾憶或選今天的心情可以拿到棉花糖（一天最多 2 個），點木箱就能餵牠吃，牠會開心跳舞。',
       '超過一天沒來，房間會長蜘蛛網，點一下小河狸就會拿樹枝把它清掉。',
-      '點房間的地板，小河狸會走過去；點房間裡的東西則是打開它。小河狸在別的地方停超過 1 小時，會自己走回窗戶前。',
+      '點房間的地板，小河狸會走過去；點房間裡的東西會打開它，小河狸也會走到旁邊。小河狸在別的地方停超過 1 小時，會自己走回窗戶前。好幾天沒來時，牠會在房間裡走來走去等你，點牠一下就會開心跳起來。',
     ] },
     { title: '日常時光（完整版）', items: [
       '貼上生活裡的小照片，只有你自己看得到。網頁版在左側選單，手機版點右上角的相片圖示。小河狸的家的相框也會掛上一張。',
@@ -217,7 +217,7 @@ const SECTIONS = {
       'Caring for Beaver: it wakes at 6:00 and sleeps at 23:00. When it’s hungry, a bubble with a fish appears; tap the fish to feed it. Feeds are at least 3 hours apart, up to 5 a day; after 5 it starts tidying up. Wait too long and it rubs its tummy, then lies on the floor from hunger.',
       'Add an event or a transaction to get a twig (1 a day); 99 twigs build a new room. Write an Ink Note, a Glimmer, or pick today’s mood to get cotton candy (up to 2 a day). Tap the chest to feed it and Beaver will dance.',
       'Stay away for more than a day and cobwebs appear; tap one and Beaver sweeps it away with a twig.',
-      'Tap the floor and Beaver walks there; tap things in the room to open them. After an hour somewhere else, Beaver walks back to the window.',
+      'Tap the floor and Beaver walks there; tap things in the room to open them while Beaver walks over beside them. After an hour somewhere else, Beaver walks back to the window. If you’ve been away for days, Beaver paces the room waiting for you; tap it and it jumps for joy.',
     ] },
     { title: 'Daily moments (Complete plan)', items: [
       'Keep little photos from your days, just for you. On the web it’s in the left menu; on mobile, tap the photos icon at the top right.',

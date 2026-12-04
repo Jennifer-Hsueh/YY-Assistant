@@ -21,12 +21,15 @@ export const SEQ = {
   // 走路(batch155 使用者 12-04 給的 4 張:右腳前→經過→左腳前→經過);往左用同一組左右翻轉
   walkR: { f: r('walk', 1, 4), ms: 180, loop: true },
   walkL: { f: r('walk', 1, 4), ms: 180, loop: true, flip: true },
+  // 來回走等你時,走到一頭停下來:停住、抬頭、望遠、轉身(舊的「等你」05–08,縮放對齊新走路圖)
+  lookR: { f: r('look', 1, 4), ms: 650 },
+  lookL: { f: r('look', 1, 4), ms: 650, flip: true },
 };
 export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'full' };
 // 有些圖的小河狸畫得比較高或低,往下(+)/往上(-)移,讓腳底對齊
 const DY = { sleep: 8.9, eat: -6, think: -6 };
 // 走路的圖小河狸不在正中間,左右移一點讓身體跟站著時對齊(佔圖寬的比例)
-const DX = { walkR: 0.011, walkL: -0.135 };
+const DX = { walkR: 0.011, walkL: -0.135, lookR: 0.011, lookL: -0.135 };
 const src = (f) => `/beaver/${f}.webp`;
 
 const loaded = new Set();

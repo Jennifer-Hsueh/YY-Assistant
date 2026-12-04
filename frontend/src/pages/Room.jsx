@@ -29,6 +29,13 @@ const SCENES = {
     pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
+    // batch156:點東西時小河狸走到旁邊站的位置 [x, 腳 y](%);patrol = 好幾天沒來時來回走的兩端
+    go: {
+      calendar: [23, 80], todo: [22.5, 78], window0: [41.5, 80], window1: [80, 81], frame: [89, 80], chest: [22, 81.5],
+      shelf0: [22.5, 78], shelf1: [66, 80], table: [40, 79.5], lamp0: [25.5, 81.5], lamp1: [73.5, 81], hall: [52, 82],
+      web0: [86, 80], web1: [22.5, 80], web2: [54, 82],
+    },
+    patrol: [[30, 81.5], [80, 81]],
     // 蜘蛛網:1 階段只有第一個,2 階段全部;flip = 左右翻轉(網的角在左上)
     webs: [{ l: 85, t: 23, w: 8 }, { l: 16.5, t: 19.5, w: 8, flip: true }, { l: 52.5, t: 27.5, w: 4.5 }],
   },
@@ -92,7 +99,7 @@ export default function Room() {
       if (!first) return;
       const base = BASE[beaver.state];
       preload([base]);
-      if (beaver.away_days >= 2 && beaver.state !== 'sleep') setAnim('wait');
+      if (beaver.away_days >= 2 && beaver.state !== 'sleep') { setAnim('idle'); setTimeout(() => alive && startPatrol(), 600); }
       else if (beaver.wake && beaver.state !== 'sleep') setAnim('wake');
       else setAnim(base);
       setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle', 'walkR']), 1500);
@@ -102,10 +109,39 @@ export default function Room() {
     return () => { alive = false; clearInterval(id); };
   }, []);
   // 狀態變了(例如時間到了開始想小魚):沒在播一次性的動作時,換成新的樣子
-  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait', 'walkR', 'walkL'];
+  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait', 'walkR', 'walkL', 'lookR', 'lookL'];
+  const patrolRef = useRef(false);
+  const pt = ([cx, feet]) => ({ cx, feet });
+  // 好幾天沒來:在房間裡來回走,走到一頭停下來抬頭、望遠、轉身,再走回去;點小河狸才停下來開心
+  function startPatrol() {
+    patrolRef.current = true;
+    walkTo(pt(scene.patrol[0]), { remember: false, then: () => setAnim('lookL') });
+  }
+  function stopPatrol() {
+    if (!patrolRef.current) return false;
+    patrolRef.current = false;
+    walkRef.current.forEach(clearTimeout);
+    walkRef.current = [];
+    setMoveMs(0);
+    return true;
+  }
+  // 能不能走:睡覺、躺著、打掃、正在吃東西跳舞時不走(來回走等你的時候可以打斷)
+  function canWalk() {
+    if (!anchor || !scene.floor) return false;
+    if (patrolRef.current) { stopPatrol(); return true; }
+    if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) return false;
+    return !(anim && ONESHOT.includes(anim) && anim !== 'walkR' && anim !== 'walkL');
+  }
+  // 點東西:打開它,小河狸同時走到旁邊
+  function goTo(key, then) {
+    const spot = scene.go?.[key];
+    if (!spot || !canWalk()) return false;
+    walkTo(pt(spot), then ? { then } : undefined);
+    return true;
+  }
 
   // 走到某一點:一段一段走(中間會經過不能站的地方時,先走到前面的地板再過去)
-  function walkTo(target, remember = true) {
+  function walkTo(target, { remember = true, then } = {}) {
     walkRef.current.forEach(clearTimeout);
     walkRef.current = [];
     const r = scene.w / scene.h;
@@ -122,7 +158,8 @@ export default function Room() {
     }
     walkRef.current.push(setTimeout(() => {
       setMoveMs(0);
-      setAnim((a) => (a === 'walkR' || a === 'walkL' ? BASE[bvRef.current?.state] || 'idle' : a));
+      if (then) then();
+      else setAnim((a) => (a === 'walkR' || a === 'walkL' ? BASE[bvRef.current?.state] || 'idle' : a));
       const atHome = Math.abs(target.cx - home.cx) < 0.5 && Math.abs(target.feet - home.feet) < 0.5;
       try {
         if (atHome || !remember) localStorage.removeItem(PET_POS_KEY);
@@ -141,7 +178,7 @@ export default function Room() {
     try { at = JSON.parse(localStorage.getItem(PET_POS_KEY) || 'null')?.at || at; } catch { /* ignore */ }
     const id = setTimeout(() => {
       if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(PET_POS_KEY); } catch { /* ignore */ } return; }
-      walkTo(home, false);
+      walkTo(home, { remember: false });
     }, Math.max(0, at + PET_STAY_MS - Date.now()));
     return () => clearTimeout(id);
   }, [pos, moveMs]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,11 +190,11 @@ export default function Room() {
     const cx = ((e.clientX - rect.left) / rect.width) * 100;
     const feet = ((e.clientY - rect.top) / rect.height) * 100;
     if (!inFloor(scene.floor, cx, feet)) return;
-    if (['sleep', 'lying', 'full'].includes(bv?.state) && !['walkR', 'walkL'].includes(anim)) {
+    if (!patrolRef.current && ['sleep', 'lying', 'full'].includes(bv?.state)) {
       say(t(`pet_say_${bv.state}`));
       return;
     }
-    if (anim && ONESHOT.includes(anim) && anim !== 'walkR' && anim !== 'walkL') return; // 正在吃東西、跳舞…
+    if (!canWalk()) return; // 正在吃東西、跳舞…
     walkTo({ cx, feet });
   }
   useEffect(() => {
@@ -165,6 +202,8 @@ export default function Room() {
   }, [bv]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function animDone(name) {
+    if (name === 'lookL' && patrolRef.current) { walkTo(pt(scene.patrol[1]), { remember: false, then: () => setAnim('lookR') }); return; }
+    if (name === 'lookR' && patrolRef.current) { walkTo(pt(scene.patrol[0]), { remember: false, then: () => setAnim('lookL') }); return; }
     if (name === 'eat') { setAnim(flying?.after || 'joyShort'); setFlying(null); return; }
     setAnim(BASE[bv?.state] || 'idle');
   }
@@ -194,18 +233,19 @@ export default function Room() {
       setLine(e.data?.error === 'sleeping' ? t('pet_sleeping') : null);
     } finally { setBusy(false); }
   }
-  async function sweepWebs() {
+  async function sweepWebs(i = 0) {
     if (busy || !bv?.webs || bv.state === 'sleep') return;
     setBusy(true);
     setSweeping(true);
-    setAnim('sweep');
+    // 先走到蜘蛛網下面再揮樹枝
+    if (!goTo(`web${i}`, () => setAnim('sweep'))) setAnim('sweep');
     try {
       await api.clearWebs();
       setTimeout(() => { setBv((b) => ({ ...b, webs: 0 })); setSweeping(false); }, 1400);
     } catch { setSweeping(false); } finally { setBusy(false); }
   }
   function tapPet() {
-    if (anim === 'wait') { setAnim('joy'); return; }
+    if (stopPatrol() || anim === 'wait') { setAnim('joy'); return; }
     talk();
   }
 
@@ -277,7 +317,10 @@ export default function Room() {
     return () => clearTimeout(id);
   }, [line]);
 
-  const pick = (k) => setFocus((f) => (f === k ? null : k));
+  const pick = (k, spot = k) => {
+    goTo(spot);
+    setFocus((f) => (f === k ? null : k));
+  };
   const hot = 'room-hot absolute rounded-md';
   const sayRef = useRef(null);
   const petW = anchor ? anchor.h / anchor.ratio : 0;
@@ -334,13 +377,13 @@ export default function Room() {
 
         {/* 可以點的地方 */}
         {/* 大的(書櫃)放前面,小的(月曆、To Do)放後面,重疊時點得到小的 */}
-        {scene.shelves.map((s, i) => <button key={i} type="button" aria-label={t('nav_bookshelf')} className={hot} style={box(s)} onClick={() => pick('shelf')} />)}
-        {scene.windows.map((w, i) => <button key={i} type="button" aria-label={t('room_window')} className={hot} style={box(w)} onClick={() => pick('window')} />)}
+        {scene.shelves.map((s, i) => <button key={i} type="button" aria-label={t('nav_bookshelf')} className={hot} style={box(s)} onClick={() => pick('shelf', `shelf${i}`)} />)}
+        {scene.windows.map((w, i) => <button key={i} type="button" aria-label={t('room_window')} className={hot} style={box(w)} onClick={() => pick('window', `window${i}`)} />)}
         <button type="button" aria-label={t('room_calendar')} className={hot} style={box(cal)} onClick={() => pick('calendar')} />
         <button type="button" aria-label={t('room_todo')} className={hot} style={box(scene.todo)} onClick={() => pick('todo')} />
         <button type="button" aria-label={t('room_frame')} className={hot} style={box(scene.frame)} onClick={() => pick('frame')} />
         <button type="button" aria-label={t('room_chest')} className={hot} style={box(scene.chest)} onClick={() => pick('chest')} />
-        {scene.lamps.map((l, i) => <button key={i} type="button" aria-label={t('room_lamp')} className={hot} style={box(l)} onClick={() => setNight((v) => !v)} />)}
+        {scene.lamps.map((l, i) => <button key={i} type="button" aria-label={t('room_lamp')} className={hot} style={box(l)} onClick={() => { goTo(`lamp${i}`); setNight((v) => !v); }} />)}
         {scene.hall && <button type="button" aria-label={t('room_hall')} className={hot} style={box(scene.hall)} onClick={() => pick('hall')} />}
         {scene.table && (
           <button type="button" aria-label={t('room_table')} className={`${hot} z-[4]`} style={box(scene.table)} onClick={() => pick('table')}>
@@ -349,7 +392,7 @@ export default function Room() {
         )}
         {/* 蜘蛛網:超過 24 小時沒來長出來,點一下小河狸拿樹枝清掉 */}
         {scene.webs && bv?.webs > 0 && scene.webs.slice(0, bv.webs >= 2 ? scene.webs.length : 1).map((w, i) => (
-          <button key={i} type="button" aria-label={t('pet_web')} onClick={sweepWebs}
+          <button key={i} type="button" aria-label={t('pet_web')} onClick={() => sweepWebs(i)}
             className={`${hot} z-[4] ${sweeping ? 'pet-web-out' : ''}`} style={{ left: `${w.l}%`, top: `${w.t}%`, width: `${w.w}%`, aspectRatio: '1', padding: 0 }}>
             <img src="/beaver/web.webp" alt="" draggable="false" className="pet-web pointer-events-none h-full w-full" style={w.flip ? { transform: 'scaleX(-1)' } : undefined} />
           </button>
