@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, cloneElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBeta } from '../lib/useBeta';
 import { useLanguage, HTML_LANG } from '../context/LanguageContext';
@@ -307,6 +307,9 @@ const DECO = {
   colo: [[BV('sleep-01'), { left: 70, top: 120, width: 220 }, 0], ['cloud', { right: 90, top: 92, width: 74 }, 0, 'b'], ['stars', { right: 150, top: 170, width: 54 }, 0, 'a'], [IC('14'), { right: 64, top: 214, width: 64 }, 0]],
 };
 const LAST = 9; // 0 = 封面,1～9 = 跨頁
+// 內頁背景:每個跨頁一個月份(一路翻過四季),左頁、右頁用同一個月的不同背景(與月刊內頁同一組圖)
+const SPREAD_BG = [['01', '01', '06'], ['03', '01', '08'], ['04', '04', '08'], ['05', '01', '08'], ['06', '04', '08'], ['07', '01', '08'], ['08', '04', '08'], ['10', '01', '03'], ['12', '04', '07']];
+const pageBg = (spread, side) => { const [m, l, r] = SPREAD_BG[spread] || SPREAD_BG[0]; return { '--yb-bg': `url(/bookshelf/page/${m}/${side === 'l' ? l : r}.webp)` }; };
 const LAST_POS = LAST * 2; // 以「頁」計:0 = 封面,1～18 = 內頁(手機一次一頁)
 const NARROW = '(max-width: 760px)';
 const BOOK_H = 720; // 內頁原始高度,整本書依螢幕等比例縮放,不用捲動
@@ -624,16 +627,16 @@ export default function Landing() {
           </div>
         ) : (
           single
-            ? <div key={pos} className={`yb-spread is-single ${turn}`}>{spreads[page - 1][(pos - 1) % 2]}</div>
-            : <div key={page} className={`yb-spread ${turn}`}>{spreads[page - 1]}</div>
+            ? <div key={pos} className={`yb-spread is-single ${turn}`} style={pageBg(page - 1, (pos - 1) % 2 ? 'r' : 'l')}>{spreads[page - 1][(pos - 1) % 2]}</div>
+            : <div key={page} className={`yb-spread ${turn}`}>{spreads[page - 1].map((el, k) => cloneElement(el, { style: { ...el.props.style, ...pageBg(page - 1, k ? 'r' : 'l') } }))}</div>
         )}
         </div>
       </main>
 
       <div ref={pagerRef} className="yb-pager">
-        <button type="button" className="yb-btn" onClick={() => step(-1)} disabled={pos === 0}>{T.prev}</button>
+        <button type="button" className="yb-btn" onClick={() => step(-1)} disabled={pos === 0} style={pos === 0 ? { visibility: 'hidden' } : undefined}>{T.prev}</button>
         <span className="num" aria-live="polite">{label}</span>
-        <button type="button" className="yb-btn" onClick={() => step(1)} disabled={atEnd}>{T.next}</button>
+        <button type="button" className="yb-btn" onClick={() => step(1)} disabled={atEnd} style={pos === 0 || atEnd ? { visibility: 'hidden' } : undefined}>{T.next}</button>
       </div>
 
       {zoom && (

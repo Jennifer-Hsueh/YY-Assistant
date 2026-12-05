@@ -1,7 +1,7 @@
 // 月刊書本的每一頁(固定 420×594)
 import '@fontsource/cormorant-garamond/latin-600.css';
 import './book.css';
-import { BOARD, MOOD_LEVEL, beaverWords, coverLayout, coverSrc, monthCells, moodRank, ymLabel } from '../../lib/book';
+import { BOARD, MOOD_LEVEL, beaverWords, coverLayout, coverSrc, monthCells, moodRank, pageBgSrc, ymLabel } from '../../lib/book';
 import { moodEmoji } from '../../lib/moods';
 
 const T = {
@@ -47,6 +47,11 @@ function Head({ kind, tx, cont }) {
     </>
   );
 }
+// 內頁背景圖(放 img 讓 PDF 也拍得到)
+function Bg({ ym, page }) {
+  const src = pageBgSrc(ym, page);
+  return src ? <img className="bk-bg" src={src} alt="" crossOrigin="anonymous" /> : null;
+}
 const Foot = ({ ym, no }) => <div className="bk-foot"><span>YY手帳 · {ymLabel(ym)}</span><span>{no}</span></div>;
 
 function Overview({ data, tx }) {
@@ -68,7 +73,7 @@ function Overview({ data, tx }) {
         <>
           <p className="bk-label">{tx.top}</p>
           {m.top.map((x) => (
-            <div key={x.name} className="bk-row">
+            <div key={x.name} className="bk-row" style={{ margin: '3px 0' }}>
               <span style={{ width: 62, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name || tx.none}</span>
               <div className="bk-bar" style={{ width: Math.max(4, (x.amount / max) * 190), background: x.color || '#9CA3AF' }} />
               <span>{fmt(x.amount)}</span>
@@ -79,8 +84,8 @@ function Overview({ data, tx }) {
       {(m.ledgers || []).length > 0 && (
         <>
           <p className="bk-label">{tx.ledgers}</p>
-          {m.ledgers.slice(0, 5).map((l) => (
-            <div key={l.name} className="bk-row">
+          {m.ledgers.slice(0, 4).map((l) => (
+            <div key={l.name} className="bk-row" style={{ margin: '3px 0' }}>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.name}{l.shared && <span className="bk-tag">{tx.shared}</span>}</span>
               <span>{tx.expense} {fmt(l.expense)}</span>
             </div>
@@ -263,7 +268,7 @@ const LEVEL_ICON = { 5: 'sunny', 4: 'flower', 3: 'cloudy', 2: 'rainy', 1: 'storm
 function MoodLine({ ym, moods, tx }) {
   const [y, mo] = ym.split('-').map(Number);
   const days = new Date(y, mo, 0).getDate();
-  const W = 356; const H = 50; const L = 18; const T = 5; const B = 9; const step = (W - L - 6) / (days - 1);
+  const W = 356; const H = 46; const L = 18; const T = 5; const B = 9; const step = (W - L - 6) / (days - 1);
   const lv = (k) => MOOD_LEVEL[k] || null;
   const yOf = (l) => T + ((5 - l) / 4) * (H - T - B);
   const pts = [];
@@ -302,7 +307,7 @@ function YearPhotos({ data, items, tx }) {
       {items.map((ym) => {
         const url = data.photo_urls?.[ym];
         return (
-          <div key={ym} style={{ position: 'relative', height: 100, borderRadius: 6, overflow: 'hidden', background: '#fff', border: '1px solid var(--bk-line)' }}>
+          <div key={ym} style={{ position: 'relative', height: 88, borderRadius: 6, overflow: 'hidden', background: '#fff', border: '1px solid var(--bk-line)' }}>
             {url ? <img src={url} alt="" crossOrigin="anonymous" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               : <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--bk-muted)', fontSize: 11 }}>{tx.noPhoto}</div>}
             <span style={{ position: 'absolute', left: 5, top: 3, fontSize: 9.5, color: url ? '#fff' : 'var(--bk-muted)', textShadow: url ? '0 1px 2px rgba(0,0,0,.6)' : 'none' }}>{tx.mo(Number(ym.slice(5, 7)))}</span>
@@ -328,7 +333,7 @@ function YearDates({ data, tx }) {
   const max = Math.max(1, ...counts);
   const top = counts.reduce((best, n, i) => (n > best.n ? { m: i + 1, n } : best), { m: 0, n: 0 });
   const annivs = data.annivs || [];
-  const shown = annivs.slice(0, 14);
+  const shown = annivs.slice(0, 11);
   return (
     <>
       <p className="bk-label" style={{ marginTop: 0 }}>{tx.eventsByMonth}</p>
@@ -395,6 +400,7 @@ export default function BookPage({ book, page, no, lang = 'zh' }) {
   if (page.type === 'back') {
     return (
       <div className="bk-page bk-back">
+        <Bg ym={data.ym} page={page} />
         <div className="bk-poem">{(isYear ? YEAR_POEM : POEM)[lang !== 'zh' ? 'en' : 'zh'].map((l, i) => (l ? <div key={i}>{l}</div> : <br key={i} />))}</div>
         <div className="bk-heart">— ♥ —</div>
         <div className="bk-en">Thank you for walking with light.</div>
@@ -403,7 +409,8 @@ export default function BookPage({ book, page, no, lang = 'zh' }) {
     );
   }
   return (
-    <div className="bk-page">
+    <div className="bk-page bk-bgpage">
+      <Bg ym={data.ym} page={page} />
       <Head kind={page.type} tx={tx} cont={page.cont} />
       {page.type === 'overview' && <Overview data={data} tx={tx} />}
       {page.type === 'calendar' && <Calendar data={data} tx={tx} />}

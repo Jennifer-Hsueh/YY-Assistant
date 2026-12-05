@@ -28,6 +28,13 @@ export const COVER_QUOTES = {
   year: ['這一年，謝謝自己一直努力、一直前進。', 'Thank you for every step this year.'],
 };
 export const coverSrc = (ym) => `/bookshelf/cover/${spineKey(ym)}.webp`;
+// 內頁背景:每個月(年鑑用 year)8 張,依頁面種類;接續頁用 08
+const BG_NO = { overview: 1, calendar: 2, mood: 3, notes: 4, posts: 5, beaver: 6, back: 7,
+  y_overview: 1, y_months: 2, y_mood: 3, y_messages: 4, y_letter: 6, y_photos: 8, y_dates: 8 };
+export const pageBgSrc = (ym, page) => {
+  const n = page.cont ? 8 : BG_NO[page.type];
+  return n ? `/bookshelf/page/${spineKey(ym)}/0${n}.webp` : null;
+};
 export const coverLayout = (ym) => {
   const k = spineKey(ym);
   return { ...(k === 'year' ? COVER_YEAR_LINES : COVER_LINES), dark: !!COVER_DARK[k], quote: COVER_QUOTES[k] };
@@ -87,7 +94,7 @@ export function beaverWords(data, lang = 'zh') {
 }
 
 // 內容多的頁面自動接到下一頁(依字數估計高度,單位 px,頁面內容區約 450px)
-const PAGE_H = 440;
+const PAGE_H = 390; // 底部留給背景插圖
 const lines = (text, perLine) => Math.max(1, String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil([...l].length / perLine)), 0));
 function chunk(items, weight) {
   const pages = [];

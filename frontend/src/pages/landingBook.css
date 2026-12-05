@@ -78,6 +78,8 @@
 /* 跨頁與內頁 */
 .yb-spread { display: flex; flex-wrap: wrap; width: 100%; max-width: 1100px; margin: 0 auto; box-shadow: 0 26px 50px -16px color-mix(in srgb, var(--foreground) 35%, transparent), 0 3px 0 var(--muted); border-radius: 6px; }
 .yb-page { flex: 1 1 440px; min-width: 0; height: 720px; overflow: hidden; box-sizing: border-box; padding: 60px 60px 54px; position: relative; display: flex; flex-direction: column; isolation: isolate; color: var(--foreground); background-color: var(--card); background-image: linear-gradient(var(--dot-pattern) 1px, transparent 1px), linear-gradient(90deg, var(--dot-pattern) 1px, transparent 1px); background-size: 24px 24px; background-position: -1px -1px; }
+/* 內頁背景:月刊同一組水彩插圖,疊在主題底色上(multiply 讓紙色跟著主題) */
+.yb-page::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--yb-bg, none) center bottom / cover no-repeat; mix-blend-mode: multiply; }
 .yb-page.l { border-radius: 6px 0 0 6px; box-shadow: inset -22px 0 26px -24px color-mix(in srgb, var(--foreground) 40%, transparent); }
 .yb-page.r { border-radius: 0 6px 6px 0; box-shadow: inset 22px 0 26px -24px color-mix(in srgb, var(--foreground) 40%, transparent); }
 .yb-page.is-center { justify-content: center; align-items: center; }
