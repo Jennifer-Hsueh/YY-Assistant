@@ -11,8 +11,9 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 
-// 內建圖示 a01～a16(public/anniv-icons)
-export const ANNIV_ICONS = Array.from({ length: 16 }, (_, i) => `a${String(i + 1).padStart(2, '0')}`);
+// 內建圖示(public/anniv-icons)。batch166 換成正式圖示:蛋糕、戒指、愛心、奶瓶、腳印、學士帽、公事包、房子、
+// 乾杯、飛機、相機、獎盃、小芽、白花、星星、小河狸。舊的 a02～a06、a09、a11、a12、a14 不再列出,選過的照樣顯示
+export const ANNIV_ICONS = ['a17', 'a18', 'a08', 'a19', 'a07', 'a20', 'a21', 'a22', 'a23', 'a13', 'a01', 'a24', 'a10', 'a25', 'a15', 'a16'];
 export const annivIconSrc = (key) => (key ? `/anniv-icons/${key}.png` : null);
 
 export function AnnivIcon({ icon, className = 'h-6 w-6' }) {

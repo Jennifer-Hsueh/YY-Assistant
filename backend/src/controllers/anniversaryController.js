@@ -4,7 +4,7 @@ const A = require('../lib/annualDates');
 const { sendPushToUser } = require('../services/fcmService');
 
 const REMINDS = ['none', 'day', 'day_3'];
-const ICON_RE = /^a(0[1-9]|1[0-6])$/; // 內建圖示 a01～a16
+const ICON_RE = /^a(0[1-9]|1[0-9]|2[0-5])$/; // 內建圖示 a01～a25(batch166 加 a17～a25)
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_INVITES = 30;
 

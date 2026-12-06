@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-06', short: ['紀念日新圖示', 'New anniversary icons'], detail: ['紀念日換上正式圖示，新增生日蛋糕、結婚戒指、寶寶、畢業、工作、新家、乾杯、獎盃和白花。', 'Anniversaries have new icons, including a birthday cake, rings, baby, graduation, work, new home, cheers, trophy and a white flower.'] },
   { date: '2026-12-06', short: ['小河狸跑過去', 'Beaver runs by'], detail: ['小河狸偶爾會從頁面底部跑過去，有時拿著咖啡散步，有時跑一跑跌倒再爬起來。', 'Now and then Beaver runs along the bottom of the page, strolls by with a coffee, or trips and gets back up.'] },
   { date: '2026-12-05', short: ['介紹書拿掉格線', 'Cleaner intro pages'], detail: ['介紹書內頁拿掉格線，文字更好讀。', 'Grid lines are gone from the intro book pages for easier reading.'] },
   { date: '2026-12-05', short: ['手帳內頁換上四季插圖', 'Seasonal page art'], detail: ['每個月的手帳內頁換上當月的水彩背景（一月到十二月各一套，年鑑另有一套），下載的 PDF 也一樣；介紹頁的內頁也換上四季插圖，封面與最後一頁拿掉多餘的翻頁鈕。', 'Each monthly book now has its own watercolor page backgrounds (one set per month, plus one for the yearbook), in the PDF too. The intro book uses the seasonal art as well, and extra page buttons are gone from its cover and last page.'] },
