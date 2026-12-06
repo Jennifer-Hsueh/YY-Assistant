@@ -7,6 +7,7 @@ import { LedgerProvider, useLedger } from './context/LedgerContext';
 import BottomNav from './components/BottomNav';
 import TopBar from './components/TopBar';
 import BeaverBubble from './components/BeaverBubble';
+import RunningBeaver from './components/RunningBeaver';
 import SlipPopup from './components/SlipPopup';
 import Sidebar from './components/Sidebar';
 import FloatingAddButton from './components/FloatingAddButton';
@@ -79,6 +80,7 @@ function ProtectedLayout({ children }) {
         {/* 頁面載入中時,側邊選單與頂部列先顯示 */}
         <Suspense fallback={<div className="min-h-[60vh]" />}>{children}</Suspense>
       </div>
+      <RunningBeaver />
       <BottomNav />
       <FloatingAddButton />
       <BeaverBubble />
