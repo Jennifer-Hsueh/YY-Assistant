@@ -295,16 +295,16 @@ const DECO = {
     [[ST('cheer'), { right: 24, top: 16, width: 86 }, -6], ['heart', { left: 100, bottom: 22, width: 24 }, 8, 'a'], ['squiggle', { left: 132, bottom: 28, width: 90 }, 0, 'b']],
   ],
   chapR: [
-    [[IC('06'), { left: 34, top: 24, width: 70 }, -8], [ST('excited'), { right: 22, bottom: 64, width: 96 }, 6], ['stars', { left: 44, bottom: 90, width: 58 }, 0, 'b']],
-    [[IC('02'), { left: 34, top: 24, width: 70 }, -6], [IC('13'), { right: 34, top: 24, width: 62 }, 8], [ST('happy'), { left: 22, bottom: 60, width: 92 }, -5]],
-    [[ST('touched'), { right: 22, bottom: 62, width: 94 }, 5], [IC('09'), { left: 38, top: 24, width: 62 }, -6], ['loop', { left: 30, bottom: 96, width: 100 }, 0, 'a']],
-    [[IC('15'), { left: 40, top: 24, width: 60 }, -8], [IC('05'), { right: 36, top: 24, width: 66 }, 6], ['squiggle', { right: 40, bottom: 70, width: 100 }, 0, 'b']],
+    [[IC('21'), { left: 34, top: 24, width: 66 }, -8], [ST('excited'), { right: 22, bottom: 64, width: 96 }, 6], ['stars', { left: 44, bottom: 90, width: 58 }, 0, 'b']],
+    [[IC('17'), { left: 34, top: 24, width: 66 }, -6], [IC('18'), { right: 34, top: 24, width: 62 }, 8], [ST('happy'), { left: 22, bottom: 60, width: 92 }, -5]],
+    [[ST('touched'), { right: 22, bottom: 62, width: 94 }, 5], [IC('23'), { left: 38, top: 24, width: 62 }, -6], ['loop', { left: 30, bottom: 96, width: 100 }, 0, 'a']],
+    [[IC('15'), { left: 40, top: 24, width: 60 }, -8], [IC('01'), { right: 36, top: 24, width: 62 }, 6], ['squiggle', { right: 40, bottom: 70, width: 100 }, 0, 'b']],
     [[BV('fish'), { left: 28, top: 24, width: 82 }, -10], [BV('cotton-candy'), { right: 30, top: 24, width: 62 }, 8], [BV('dance-02'), { left: 14, bottom: 42, width: 110 }, 0]],
-    [[ST('hug'), { right: 20, bottom: 60, width: 96 }, 6], [IC('08'), { left: 40, top: 24, width: 62 }, -8], ['stars', { left: 46, bottom: 96, width: 56 }, 0, 'a']],
+    [[ST('hug'), { right: 20, bottom: 60, width: 96 }, 6], [IC('08'), { left: 40, top: 24, width: 62 }, -8], [IC('25'), { right: 36, top: 24, width: 56 }, 8], ['stars', { left: 46, bottom: 96, width: 56 }, 0, 'a']],
   ],
   planL: [[BV('lollipop'), { right: 30, top: 26, width: 56 }, 12], ['stars', { right: 94, top: 36, width: 44 }, 0, 'b']],
   planR: [[ST('thanks'), { right: 26, top: 22, width: 80 }, -4], ['squiggle', { right: 44, bottom: 26, width: 110 }, 0, 'a']],
-  colo: [[BV('sleep-01'), { left: 70, top: 120, width: 220 }, 0], ['cloud', { right: 90, top: 92, width: 74 }, 0, 'b'], ['stars', { right: 150, top: 170, width: 54 }, 0, 'a'], [IC('14'), { right: 64, top: 214, width: 64 }, 0]],
+  colo: [[BV('sleep-01'), { left: 70, top: 120, width: 220 }, 0], ['cloud', { right: 90, top: 92, width: 74 }, 0, 'b'], ['stars', { right: 150, top: 170, width: 54 }, 0, 'a'], [IC('16'), { right: 64, top: 214, width: 64 }, 0]],
 };
 const LAST = 9; // 0 = 封面,1～9 = 跨頁
 // 內頁背景:每個跨頁一個月份(一路翻過四季),左頁、右頁用同一個月的不同背景(與月刊內頁同一組圖)

@@ -10,6 +10,8 @@ import { useLedger } from '../context/LedgerContext';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import AmountInput from './AmountInput';
+import NoteField from './NoteField';
+import { splitNote } from '../lib/annivIcons';
 import VoiceEntry from './VoiceEntry';
 import { parseSpoken, parseEventSpoken, parseNoteSpoken, rememberCategory } from '../lib/voiceParse';
 import { startSpeech } from '../lib/speech';
@@ -145,7 +147,7 @@ export default function FloatingAddButton() {
         note: tx.note || null,
         occurred_at: new Date(`${tx.date}T12:00:00`).toISOString(),
       });
-      if (voiceUsed) rememberCategory(tx.note, tx.category); // 下次說同一個詞,直接帶這個分類
+      if (voiceUsed) rememberCategory(splitNote(tx.note).text, tx.category); // 下次說同一個詞,直接帶這個分類
       done(t('qa_tx_saved'));
     } catch (err) {
       if (err.code !== 'NEGATIVE_BALANCE') console.error(err); // 會變負數時由提醒視窗說明
@@ -336,7 +338,7 @@ export default function FloatingAddButton() {
                   </Select>
                 </div>
                 <div className="flex gap-2">
-                  <Input placeholder={t('tx_note_placeholder')} value={tx.note} onChange={(e) => setTx({ ...tx, note: e.target.value })} className="min-w-0 flex-[2]" />
+                  <NoteField placeholder={t('tx_note_placeholder')} value={tx.note} onChange={(v) => setTx({ ...tx, note: v })} className="flex-[2]" />
                   <DateInput value={tx.date} onChange={(v) => setTx({ ...tx, date: v })} className="min-w-0 flex-1" required />
                 </div>
                 <Button type="submit" className="w-full" disabled={saving || !(Number(tx.amount) > 0)}>{t('tx_add_record')}</Button>

@@ -1,5 +1,6 @@
 // 匯出帳務 Excel / 備份檔(exceljs 只在用到時才載入)
 import { localDate } from './budget';
+import { noteToText } from './annivIcons';
 
 const loadExcel = async () => (await import('exceljs/dist/exceljs.min.js')).default;
 
@@ -79,7 +80,7 @@ export async function downloadLedgerExcel({ data }, filters) {
   ws.getRow(1).font = { bold: true };
   rows.forEach((t) => ws.addRow({
     date: localDate(t.occurred_at), type: TYPE_LABEL[t.type], amount: Number(t.amount),
-    currency: accCur(t.account_id), account: accName(t.account_id), category: t.category || '', note: t.note || '',
+    currency: accCur(t.account_id), account: accName(t.account_id), category: t.category || '', note: noteToText(t.note),
   }));
 
   const buf = await wb.xlsx.writeBuffer();

@@ -92,6 +92,8 @@ export const JA = {
   tx_view_calendar: 'カレンダー',
   tx_amount: '金額',
   tx_note_placeholder: 'メモ（任意、例：同僚とランチ）',
+  note_icon_add: 'アイコンを追加',
+  note_icon_remove: 'アイコンを外す',
   tx_account_placeholder: '口座を選択（任意）',
   tx_no_account: '口座なし',
   tx_category_placeholder: 'カテゴリを選択（任意）',

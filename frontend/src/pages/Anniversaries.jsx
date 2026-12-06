@@ -11,10 +11,10 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 
-// 內建圖示(public/anniv-icons)。batch166 換成正式圖示:蛋糕、戒指、愛心、奶瓶、腳印、學士帽、公事包、房子、
-// 乾杯、飛機、相機、獎盃、小芽、白花、星星、小河狸。舊的 a02～a06、a09、a11、a12、a14 不再列出,選過的照樣顯示
-export const ANNIV_ICONS = ['a17', 'a18', 'a08', 'a19', 'a07', 'a20', 'a21', 'a22', 'a23', 'a13', 'a01', 'a24', 'a10', 'a25', 'a15', 'a16'];
-export const annivIconSrc = (key) => (key ? `/anniv-icons/${key}.png` : null);
+// 內建圖示清單移到 lib/annivIcons(記帳說明也會用到)
+import { ANNIV_ICONS, annivIconSrc } from '../lib/annivIcons';
+
+export { ANNIV_ICONS, annivIconSrc };
 
 export function AnnivIcon({ icon, className = 'h-6 w-6' }) {
   return icon ? <img src={annivIconSrc(icon)} alt="" className={`${className} shrink-0`} /> : <span className={`${className} flex shrink-0 items-center justify-center`}>💝</span>;
@@ -115,9 +115,9 @@ export default function Anniversaries() {
           <div>
             <p className="mb-1.5 text-xs text-muted-foreground">{T.icon}</p>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => setForm({ ...form, icon: null })} className={`flex h-9 w-9 items-center justify-center rounded-full border text-base ${!form.icon ? 'border-primary ring-2 ring-primary' : 'border-border'}`}>💝</button>
+              {/* 再點一次選到的圖示 = 不用圖示 */}
               {ANNIV_ICONS.map((k) => (
-                <button key={k} type="button" onClick={() => setForm({ ...form, icon: k })} className={`rounded-full ${form.icon === k ? 'ring-2 ring-primary ring-offset-1' : ''}`}>
+                <button key={k} type="button" onClick={() => setForm({ ...form, icon: form.icon === k ? null : k })} className={`rounded-full ${form.icon === k ? 'ring-2 ring-primary ring-offset-1' : ''}`}>
                   <img src={annivIconSrc(k)} alt="" className="h-9 w-9" />
                 </button>
               ))}

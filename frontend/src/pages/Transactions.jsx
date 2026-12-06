@@ -10,6 +10,8 @@ import { useLedger } from '../context/LedgerContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import AmountInput from '../components/AmountInput';
+import NoteField from '../components/NoteField';
+import { NoteText } from '../lib/annivIcons';
 import { Card, CardContent } from '../components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 import LedgerSubNav from '../components/LedgerSubNav';
@@ -359,7 +361,7 @@ export default function Transactions() {
           <span className="text-muted-foreground">
             {[accountName(tx.account_id) || t('tx_unspecified_account'), tx.category].filter(Boolean).join(' · ')}
           </span>
-          <span className="text-foreground"> - {tx.note || t('tx_no_note')}</span>
+          <span className="text-foreground"> - {tx.note ? <NoteText note={tx.note} /> : t('tx_no_note')}</span>
         </div>
         {recorderName(tx.user_id) && <span className="ml-1.5 max-w-[5rem] shrink-0 truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{recorderName(tx.user_id)}</span>}
         <span className={`font-amount shrink-0 pl-2 flex items-baseline ${tx.type === 'income' ? 'text-green-600' : 'text-foreground'}`}>
@@ -566,12 +568,11 @@ export default function Transactions() {
                 </Select>
               </div>
               <div className="flex gap-2">
-                <Input
-                  type="text"
+                <NoteField
                   placeholder={t('tx_note_placeholder')}
-                  className="min-w-0 flex-[2]"
+                  className="flex-[2]"
                   value={form.note}
-                  onChange={(e) => setForm({ ...form, note: e.target.value })}
+                  onChange={(v) => setForm({ ...form, note: v })}
                 />
                 <AmountInput placeholder={`${t('tx_amount')} (${accounts.find((a) => a.id === form.account_id)?.currency || 'TWD'})`} required className="min-w-0 flex-1" value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} />
               </div>
