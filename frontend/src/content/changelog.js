@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-07', short: ['語音沒反應時改用鍵盤', 'Keyboard fallback for voice'], detail: ['快速新增用說的，如果語音沒有反應，會直接換成輸入框，可以用鍵盤上的麥克風說。', 'If voice stops responding in quick add, it switches to a text box so you can use your keyboard’s microphone.'] },
   { date: '2026-12-06', short: ['說明可以加圖示', 'Icons in notes'], detail: ['記帳的說明欄右邊有笑臉，可以加上紀念日的小圖示（最多 3 個）；用說的記帳第二次也聽得到了。', 'Tap the smiley in a ledger note to add up to 3 little icons. Voice entry now works every time, not just the first.'] },
   { date: '2026-12-06', short: ['紀念日新圖示', 'New anniversary icons'], detail: ['紀念日換上正式圖示，新增生日蛋糕、結婚戒指、寶寶、畢業、工作、新家、乾杯、獎盃和白花。', 'Anniversaries have new icons, including a birthday cake, rings, baby, graduation, work, new home, cheers, trophy and a white flower.'] },
   { date: '2026-12-06', short: ['小河狸跑過去', 'Beaver runs by'], detail: ['小河狸偶爾會從頁面底部跑過去，有時拿著咖啡散步，有時跑一跑跌倒再爬起來。', 'Now and then Beaver runs along the bottom of the page, strolls by with a coffee, or trips and gets back up.'] },

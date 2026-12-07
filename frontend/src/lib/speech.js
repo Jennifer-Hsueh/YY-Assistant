@@ -12,6 +12,10 @@ const QUIET_MS = 9000; // 開始後這麼久都沒收到任何字,就先停下�
 let shared = null; // 重複使用的辨識物件
 let current = null; // 目前這一次
 
+// batch168:batch167 之後,使用者手機上第二次起還是收不到聲音(瀏覽器本身的毛病)。
+// 偵測到「之前聽得到、這次什麼都沒收到」就判定這個頁面的語音壞了,之後改用鍵盤上的麥克風
+export const speechStatus = { everHeard: false, broken: false, trace: '' };
+
 export function startSpeech({ language, onText, onEnd, onError }) {
   if (!SpeechRec) return null;
 
@@ -22,7 +26,8 @@ export function startSpeech({ language, onText, onEnd, onError }) {
     shared = null;
   }
 
-  const session = { rec: null, dead: false, ended: false, heard: false, userStop: false, timer: 0 };
+  const session = { rec: null, dead: false, ended: false, heard: false, userStop: false, timer: 0, trace: [] };
+  const mark = (x) => { if (!session.dead) session.trace.push(x); };
   let finalText = '';
   try {
     const rec = shared || new SpeechRec();
@@ -32,9 +37,15 @@ export function startSpeech({ language, onText, onEnd, onError }) {
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
+    // 診斷用:記下瀏覽器給了哪些事件(a=開麥克風 s=有聲音 p=有說話 r=有字 x=錯誤 e=結束)
+    rec.onaudiostart = () => mark('a');
+    rec.onsoundstart = () => mark('s');
+    rec.onspeechstart = () => mark('p');
     rec.onresult = (e) => {
       if (session.dead) return;
+      if (!session.heard) mark('r');
       session.heard = true;
+      speechStatus.everHeard = true;
       clearTimeout(session.timer);
       let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i += 1) {
@@ -46,14 +57,21 @@ export function startSpeech({ language, onText, onEnd, onError }) {
     };
     rec.onerror = (e) => {
       if (session.dead) return;
+      mark(`x:${e.error}`);
       onError?.(e.error);
     };
     rec.onend = () => {
       if (session.dead) return;
       session.ended = true;
       clearTimeout(session.timer);
+      mark('e');
+      speechStatus.trace = session.trace.join(' ');
       // 這次什麼都沒收到(不是自己按停的):下次換新的物件
-      if (!session.heard && !session.userStop) shared = null;
+      if (!session.heard && !session.userStop) {
+        shared = null;
+        const denied = session.trace.some((x) => x.includes('not-allowed'));
+        if (speechStatus.everHeard && !denied) speechStatus.broken = true;
+      }
       onEnd?.(finalText.trim());
     };
     current = session;
@@ -62,7 +80,7 @@ export function startSpeech({ language, onText, onEnd, onError }) {
     } catch {
       // 重複使用的物件還沒完全停好:換一個新的再開始
       const fresh = new SpeechRec();
-      ['lang', 'interimResults', 'continuous', 'maxAlternatives', 'onresult', 'onerror', 'onend'].forEach((k) => { fresh[k] = rec[k]; });
+      ['lang', 'interimResults', 'continuous', 'maxAlternatives', 'onaudiostart', 'onsoundstart', 'onspeechstart', 'onresult', 'onerror', 'onend'].forEach((k) => { fresh[k] = rec[k]; });
       rec.onresult = null; rec.onerror = null; rec.onend = null;
       shared = fresh;
       session.rec = fresh;

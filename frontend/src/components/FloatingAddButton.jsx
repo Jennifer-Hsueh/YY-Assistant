@@ -14,7 +14,7 @@ import NoteField from './NoteField';
 import { splitNote } from '../lib/annivIcons';
 import VoiceEntry from './VoiceEntry';
 import { parseSpoken, parseEventSpoken, parseNoteSpoken, rememberCategory } from '../lib/voiceParse';
-import { startSpeech } from '../lib/speech';
+import { startSpeech, speechStatus } from '../lib/speech';
 import { useIsDesktop } from '../lib/useIsDesktop';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { ymd } from '../lib/recurrence';
@@ -77,16 +77,26 @@ export default function FloatingAddButton() {
     loadData();
     listen(kind);
   }
-  function listen(kind) {
+  function listen(kind, force = false) {
     recRef.current?.abort?.();
+    // 這個頁面的語音已經壞了(第一次聽得到、之後收不到):直接改用鍵盤上的麥克風
+    if (speechStatus.broken && !force) {
+      setVoice({ kind, text: '', listening: false, err: 'kb' });
+      return;
+    }
+    if (force) speechStatus.broken = false;
     const rec = startSpeech({
       language,
       onText: (text) => setVoice((v) => (v ? { ...v, text } : v)),
       onError: (err) => setVoice((v) => (v ? { ...v, listening: false, err: err === 'not-allowed' || err === 'service-not-allowed' ? 'denied' : err === 'no-speech' ? 'nospeech' : 'other' } : v)),
       onEnd: (finalText) => {
         recRef.current = null;
-        setVoice((v) => (v ? { ...v, listening: false } : v));
-        if (finalText) applyVoice(kind, finalText);
+        if (finalText) {
+          setVoice((v) => (v ? { ...v, listening: false } : v));
+          applyVoice(kind, finalText);
+        } else {
+          setVoice((v) => (v ? { ...v, listening: false, err: speechStatus.broken ? 'kb' : v.err } : v));
+        }
       },
     });
     recRef.current = rec;
@@ -248,14 +258,23 @@ export default function FloatingAddButton() {
               <p className="font-medium">{t(voice.kind === 'tx' ? 'qa_pick_tx' : voice.kind === 'ev' ? 'qa_pick_ev' : 'qa_tab_note')}</p>
               <button type="button" aria-label="close" onClick={() => { recRef.current?.abort?.(); setVoice(null); }} className="rounded-md p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
             </div>
-            {voice.err === 'none' ? (
+            {voice.err === 'none' || voice.err === 'kb' ? (
               <>
-                {/* 沒有語音辨識(例如 App 內):用鍵盤上的麥克風 */}
-                <p className="mb-2 text-xs text-muted-foreground">{t('qa_voice_kb_hint')}</p>
+                {/* 沒有語音辨識(例如 App 內),或這個頁面的語音壞了:用鍵盤上的麥克風 */}
+                <p className="mb-2 text-xs text-muted-foreground">{t(voice.err === 'kb' ? 'qa_voice_kb_broken' : 'qa_voice_kb_hint')}</p>
                 <form onSubmit={(e) => { e.preventDefault(); applyVoice(voice.kind, voice.text); }} className="flex gap-2">
                   <Input autoFocus value={voice.text} onChange={(e) => setVoice({ ...voice, text: e.target.value })} placeholder={t(`qa_voice_ex_${voice.kind}`)} className="min-w-0 flex-1" enterKeyHint="done" />
                   <Button type="submit" disabled={!voice.text.trim()}>{t('qa_voice_fill')}</Button>
                 </form>
+                {voice.err === 'kb' && (
+                  <div className="mt-3 flex items-center justify-between">
+                    <button type="button" onClick={() => listen(voice.kind, true)} className="flex items-center gap-1 text-xs text-primary">
+                      <Mic className="h-3.5 w-3.5" />{t('qa_voice_retry')}
+                    </button>
+                    {/* 暫時的診斷碼,確認原因後拿掉 */}
+                    <span className="text-[10px] text-muted-foreground/60">{speechStatus.trace}</span>
+                  </div>
+                )}
               </>
             ) : (
               <div className="flex flex-col items-center gap-3 pt-2">
