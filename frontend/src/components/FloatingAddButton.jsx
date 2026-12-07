@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { usePlan } from '../context/PlanContext';
 import { askUpgrade } from './PlanNotice';
@@ -14,7 +15,7 @@ import NoteField from './NoteField';
 import { splitNote } from '../lib/annivIcons';
 import VoiceEntry from './VoiceEntry';
 import { parseSpoken, parseEventSpoken, parseNoteSpoken, rememberCategory } from '../lib/voiceParse';
-import { startSpeech, speechStatus } from '../lib/speech';
+import { SpeechRec, startSpeech, speechStatus } from '../lib/speech';
 import { useIsDesktop } from '../lib/useIsDesktop';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { ymd } from '../lib/recurrence';
@@ -49,6 +50,7 @@ export default function FloatingAddButton() {
   const [picking, setPicking] = useState(false);
   const [voice, setVoice] = useState(null); // { kind, text, listening, err }
   const recRef = useRef(null);
+  const kbInputRef = useRef(null);
   const dataRef = useRef({ accounts: [], categories: [] });
   dataRef.current = { accounts, categories };
   const loadRef = useRef(null);
@@ -79,9 +81,11 @@ export default function FloatingAddButton() {
   }
   function listen(kind, force = false) {
     recRef.current?.abort?.();
-    // 這個頁面的語音已經壞了(第一次聽得到、之後收不到):直接改用鍵盤上的麥克風
-    if (speechStatus.broken && !force) {
-      setVoice({ kind, text: '', listening: false, err: 'kb' });
+    // 沒有網頁語音辨識(iPhone、App 內),或這個頁面的語音壞了:改用鍵盤上的麥克風
+    // 在點擊的當下就把輸入框畫出來並 focus,iPhone 才會跳出鍵盤
+    if (!SpeechRec || (speechStatus.broken && !force)) {
+      flushSync(() => setVoice({ kind, text: '', listening: false, err: SpeechRec ? 'kb' : 'none' }));
+      kbInputRef.current?.focus();
       return;
     }
     if (force) speechStatus.broken = false;
@@ -263,7 +267,7 @@ export default function FloatingAddButton() {
                 {/* 沒有語音辨識(例如 App 內),或這個頁面的語音壞了:用鍵盤上的麥克風 */}
                 <p className="mb-2 text-xs text-muted-foreground">{t(voice.err === 'kb' ? 'qa_voice_kb_broken' : 'qa_voice_kb_hint')}</p>
                 <form onSubmit={(e) => { e.preventDefault(); applyVoice(voice.kind, voice.text); }} className="flex gap-2">
-                  <Input autoFocus value={voice.text} onChange={(e) => setVoice({ ...voice, text: e.target.value })} placeholder={t(`qa_voice_ex_${voice.kind}`)} className="min-w-0 flex-1" enterKeyHint="done" />
+                  <Input ref={kbInputRef} autoFocus value={voice.text} onChange={(e) => setVoice({ ...voice, text: e.target.value })} placeholder={t(`qa_voice_ex_${voice.kind}`)} className="min-w-0 flex-1" enterKeyHint="done" />
                   <Button type="submit" disabled={!voice.text.trim()}>{t('qa_voice_fill')}</Button>
                 </form>
                 {voice.err === 'kb' && (
@@ -271,8 +275,6 @@ export default function FloatingAddButton() {
                     <button type="button" onClick={() => listen(voice.kind, true)} className="flex items-center gap-1 text-xs text-primary">
                       <Mic className="h-3.5 w-3.5" />{t('qa_voice_retry')}
                     </button>
-                    {/* 暫時的診斷碼,確認原因後拿掉 */}
-                    <span className="text-[10px] text-muted-foreground/60">{speechStatus.trace}</span>
                   </div>
                 )}
               </>
@@ -287,8 +289,6 @@ export default function FloatingAddButton() {
                   {voice.text || <span className="text-sm text-muted-foreground">{voice.listening ? t('qa_voice_say') : voice.err === 'denied' ? t('qa_voice_denied') : voice.err ? t('qa_voice_none') : t('qa_voice_tap')}</span>}
                 </p>
                 <p className="text-xs text-muted-foreground">{t('qa_voice_eg')}{t(`qa_voice_ex_${voice.kind}`)}</p>
-                {/* 暫時的診斷碼,確認原因後拿掉 */}
-                {!voice.listening && voice.err && <span className="text-[10px] text-muted-foreground/60">{speechStatus.trace || voice.err}</span>}
                 <div className="flex w-full gap-2">
                   <Button type="button" variant="outline" className="flex-1" onClick={typeInstead}><Keyboard className="mr-1.5 h-4 w-4" />{t('qa_voice_type')}</Button>
                   {!voice.listening && voice.text && <Button type="button" className="flex-1" onClick={() => applyVoice(voice.kind, voice.text)}>{t('qa_voice_fill')}</Button>}

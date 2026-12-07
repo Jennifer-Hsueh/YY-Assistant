@@ -5,7 +5,11 @@
 // 1. 重複使用同一個辨識物件(iPhone 上每次 new 一個,前一個沒釋放麥克風,第二個會收不到聲音)
 // 2. 上一次的事件晚到時不理它(以前會把新的這次標成「沒在聽」)
 // 3. 如果某一次什麼都沒收到,下一次改用新的物件(兩種瀏覽器毛病都能避開)
-export const SpeechRec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+// batch170:iPhone/iPad(所有 iOS 瀏覽器都是 WebKit)有已知毛病(WebKit bug 321436):麥克風打開後收不到聲音,
+// 最後回 aborted(使用者診斷碼「a x:aborted e」)。iOS 上不用網頁語音辨識,改用鍵盤上的麥克風(系統聽寫,正常)
+const IS_IOS = typeof navigator !== 'undefined'
+  && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+export const SpeechRec = typeof window !== 'undefined' && !IS_IOS ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 const LANG_TAG = { zh: 'zh-TW', en: 'en-US', ja: 'ja-JP' };
 const QUIET_MS = 9000; // 開始後這麼久都沒收到任何字,就先停下來
 
