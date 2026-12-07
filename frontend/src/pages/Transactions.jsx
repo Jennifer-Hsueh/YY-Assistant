@@ -33,7 +33,8 @@ function toLocalDateInput(isoString) {
 }
 
 const emptyForm = { type: 'expense', amount: '', category: '', note: '', account_id: '', occurred_at: todayLocal() };
-const emptyTransfer = { from: '', to: '', amount: '', exchangeRate: '' };
+// batch171:轉帳加日期(預設今天)
+const emptyTransfer = () => ({ from: '', to: '', amount: '', exchangeRate: '', date: todayLocal() });
 // 功能列(分段按鈕)統一樣式:紙色底框 + 選中項目用 muted 底
 const SEG_BAR = 'flex rounded-lg border border-border bg-card p-1 text-sm shadow-sm';
 const segBtn = (on) => `rounded-md transition-colors ${on ? 'bg-muted font-medium' : 'text-muted-foreground'}`;
@@ -162,7 +163,7 @@ export default function Transactions() {
     setChecked([]);
     setBulkConfirm(false);
     setForm(emptyForm);
-    setTransfer(emptyTransfer);
+    setTransfer(emptyTransfer());
     setTransferError('');
   }
 
@@ -268,8 +269,10 @@ export default function Transactions() {
         to_account_id: transfer.to,
         amount: Number(transfer.amount),
         exchange_rate: needsRate ? Number(transfer.exchangeRate) : undefined,
+        // 今天:記在現在這個時間;其他日期:記在那天中午(跟一般記帳一樣)
+        occurred_at: transfer.date && transfer.date !== todayLocal() ? new Date(`${transfer.date}T12:00:00`).toISOString() : undefined,
       });
-      setTransfer(emptyTransfer);
+      setTransfer(emptyTransfer());
       load();
     } catch (err) {
       if (err.code === 'NEGATIVE_BALANCE') return; // 提醒視窗已跳出
@@ -493,7 +496,10 @@ export default function Transactions() {
                   ))}
                 </SelectContent>
               </Select>
-              <AmountInput placeholder={t('tx_transfer_amount')} required value={transfer.amount} onChange={(v) => setTransfer({ ...transfer, amount: v })} />
+              <div className="flex gap-2">
+                <AmountInput placeholder={t('tx_transfer_amount')} required className="min-w-0 flex-1" value={transfer.amount} onChange={(v) => setTransfer({ ...transfer, amount: v })} />
+                <DateInput required className="flex-1" value={transfer.date} onChange={(v) => setTransfer({ ...transfer, date: v })} />
+              </div>
               {(() => {
                 const fromAcc = accounts.find((a) => a.id === transfer.from);
                 const toAcc = accounts.find((a) => a.id === transfer.to);

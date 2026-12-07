@@ -120,7 +120,7 @@ async function deleteAccount(req, res) {
 // amount * exchange_rate.
 async function transferBetweenAccounts(req, res) {
   try {
-    const { from_account_id, to_account_id, amount, exchange_rate } = req.body;
+    const { from_account_id, to_account_id, amount, exchange_rate, occurred_at } = req.body;
     if (!from_account_id || !to_account_id || !amount || amount <= 0) {
       return res.status(400).json({ error: 'from_account_id, to_account_id and a positive amount are required' });
     }
@@ -158,7 +158,9 @@ async function transferBetweenAccounts(req, res) {
     // Also record the transfer as two transaction rows so it shows up in
     // the ledger — one outflow on the source account, one inflow on the
     // destination account, tagged with category "轉帳" (Transfer).
-    const now = new Date().toISOString();
+    // batch171:可以指定轉帳日期(沒給或格式不對就用現在)
+    const when = occurred_at && !Number.isNaN(Date.parse(occurred_at)) ? new Date(occurred_at).toISOString() : new Date().toISOString();
+    const now = when;
     await supabase.from('yy_transactions').insert([
       {
         user_id: req.user.id,
