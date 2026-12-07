@@ -287,6 +287,8 @@ export default function FloatingAddButton() {
                   {voice.text || <span className="text-sm text-muted-foreground">{voice.listening ? t('qa_voice_say') : voice.err === 'denied' ? t('qa_voice_denied') : voice.err ? t('qa_voice_none') : t('qa_voice_tap')}</span>}
                 </p>
                 <p className="text-xs text-muted-foreground">{t('qa_voice_eg')}{t(`qa_voice_ex_${voice.kind}`)}</p>
+                {/* 暫時的診斷碼,確認原因後拿掉 */}
+                {!voice.listening && voice.err && <span className="text-[10px] text-muted-foreground/60">{speechStatus.trace || voice.err}</span>}
                 <div className="flex w-full gap-2">
                   <Button type="button" variant="outline" className="flex-1" onClick={typeInstead}><Keyboard className="mr-1.5 h-4 w-4" />{t('qa_voice_type')}</Button>
                   {!voice.listening && voice.text && <Button type="button" className="flex-1" onClick={() => applyVoice(voice.kind, voice.text)}>{t('qa_voice_fill')}</Button>}

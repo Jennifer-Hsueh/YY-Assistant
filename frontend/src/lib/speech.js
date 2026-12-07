@@ -13,7 +13,7 @@ let shared = null; // 重複使用的辨識物件
 let current = null; // 目前這一次
 
 // batch168:batch167 之後,使用者手機上第二次起還是收不到聲音(瀏覽器本身的毛病)。
-// 偵測到「之前聽得到、這次什麼都沒收到」就判定這個頁面的語音壞了,之後改用鍵盤上的麥克風
+// 偵測到「這次什麼都沒收到」就判定這個頁面的語音壞了,之後改用鍵盤上的麥克風(batch169 拿掉「之前聽得到」的條件)
 export const speechStatus = { everHeard: false, broken: false, trace: '' };
 
 export function startSpeech({ language, onText, onEnd, onError }) {
@@ -69,8 +69,9 @@ export function startSpeech({ language, onText, onEnd, onError }) {
       // 這次什麼都沒收到(不是自己按停的):下次換新的物件
       if (!session.heard && !session.userStop) {
         shared = null;
+        // batch169:iPhone 上重新整理後第一次也收不到 → 只要這次沒收到字(不是沒權限),就改用鍵盤麥克風
         const denied = session.trace.some((x) => x.includes('not-allowed'));
-        if (speechStatus.everHeard && !denied) speechStatus.broken = true;
+        if (!denied) speechStatus.broken = true;
       }
       onEnd?.(finalText.trim());
     };
