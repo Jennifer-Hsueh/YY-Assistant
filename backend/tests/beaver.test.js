@@ -164,6 +164,22 @@ const at = (day, h, m = 0) => new Date(L.localAt(day, h, TZ).getTime() + m * 60e
   if (hour >= 23 || hour < 6) ok(r.status === 409 && r.json.error === 'sleeping', 'cannot feed while sleeping');
   else ok(r.status === 200 && r.json.beaver.fish_today === 2 && r.json.beaver.state === 'ok', 'fed 2nd fish');
 
+  // batch172:圍巾,3 個棉花糖換一個顏色
+  const S = R();
+  db.yy_beaver.push({ user_id: S, tz: TZ, twigs: 0, twigs_total: 0, treats: 4, webs: 0 });
+  r = await call(c.get, { user: S });
+  ok(r.json.beaver.scarf === 'red' && r.json.beaver.scarves.join() === 'red', 'default red scarf');
+  r = await call(c.scarf, { user: S, body: { scarf: 'pink' } });
+  ok(r.status === 409 && r.json.error === 'bad_scarf', 'unknown color refused');
+  r = await call(c.scarf, { user: S, body: { scarf: 'blue' } });
+  ok(r.status === 200 && r.json.bought && r.json.beaver.scarf === 'blue' && r.json.beaver.treats === 1 && r.json.beaver.scarves.join() === 'red,blue', 'buy blue for 3');
+  r = await call(c.scarf, { user: S, body: { scarf: 'green' } });
+  ok(r.status === 409 && r.json.error === 'not_enough', 'not enough cotton candy');
+  r = await call(c.scarf, { user: S, body: { scarf: 'red' } });
+  ok(r.status === 200 && !r.json.bought && r.json.beaver.scarf === 'red' && r.json.beaver.treats === 1, 'switch back to red free');
+  r = await call(c.scarf, { user: S, body: { scarf: 'blue' } });
+  ok(r.status === 200 && !r.json.bought && r.json.beaver.treats === 1, 'switch to owned blue free');
+
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 })();

@@ -7,5 +7,6 @@ router.use(requireAuth);
 router.get('/', c.get);
 router.post('/feed', c.feed);
 router.post('/treat', c.treat);
+router.post('/scarf', c.scarf);
 router.post('/webs/clear', c.webs);
 module.exports = router;

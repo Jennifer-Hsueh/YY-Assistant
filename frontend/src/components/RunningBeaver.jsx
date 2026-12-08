@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { beaverSrc, savedScarf } from '../lib/scarf';
 
 // 小河狸偶爾從頁面底部跑過去(拿咖啡散步、跑步,跑步時可能跌倒)
 // 圖檔:public/beaver/run-01~02、fall-01~02、coffee-01~02、stand-01(256×256,朝右,腳底在 90%)
-const IMG = (n) => `/beaver/${n}.webp`;
+const IMG = (n) => beaverSrc(n, savedScarf()); // batch172:跟家裡的小河狸戴同一條圍巾
 const FRAMES = ['run-01', 'run-02', 'fall-01', 'fall-02', 'coffee-01', 'coffee-02', 'stand-01'];
 const CHANCE = 1 / 3; // 每次進頁面跑一次的機率
 const COOLDOWN = 60 * 1000; // 兩次之間至少隔 1 分鐘

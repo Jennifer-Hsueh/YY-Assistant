@@ -16,5 +16,6 @@ module.exports = {
   get: wrap('get', async (req) => ({ beaver: await B.visit(req) })),
   feed: wrap('feed', B.feed),
   treat: wrap('treat', B.eatTreat),
+  scarf: wrap('scarf', B.setScarf),
   webs: wrap('webs', B.clearWebs),
 };

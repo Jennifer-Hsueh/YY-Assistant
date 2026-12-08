@@ -633,3 +633,7 @@ create table if not exists yy_beaver (
   updated_at timestamptz not null default now()
 );
 alter table yy_beaver enable row level security;
+
+-- batch172:小河狸圍巾顏色(3 個棉花糖換一個顏色,換過的存在 scarves)
+alter table yy_beaver add column if not exists scarf text not null default 'red';
+alter table yy_beaver add column if not exists scarves text[] not null default '{red}';
