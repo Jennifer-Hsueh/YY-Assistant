@@ -87,8 +87,10 @@ export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubbl
     <>
       <button type="button" aria-label={label} onClick={onTap}
         className={`room-hot absolute ${seq.bob ? 'pet-bob' : ''}`}
-        style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0, zIndex: z, ...move }}>
+        style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0, zIndex: z, pointerEvents: 'none', ...move }}>
         <img src={src(frame, scarf)} alt="" draggable="false" className="pointer-events-none h-full w-full" style={seq.flip ? { transform: 'scaleX(-1)' } : undefined} />
+        {/* batch176:只有小河狸的身體能點(圖四周透明的地方不擋住後面的書桌、To Do) */}
+        <span className="absolute" style={{ left: '24%', right: '24%', top: '14%', bottom: '8%', pointerEvents: 'auto' }} />
       </button>
       {/* 想著小魚的泡泡:點小魚就能餵食 */}
       {bubble && (

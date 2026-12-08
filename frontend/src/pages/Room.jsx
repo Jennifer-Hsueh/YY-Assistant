@@ -21,7 +21,8 @@ const SCENES = {
     // batch174:書桌從房間圖剪下來(public/room/table-single*.webp,整張大小、只有書桌)疊在上面,小河狸才能走到書桌後面
     tableCut: true, behindZone: [18, 55, 47, 77.6],
     // 書桌:從右邊走到書桌旁邊 → 往後 → 走到書桌後面寫字;avoid = 走路不能穿過書桌(改走書桌前面)
-    desk: { via: [[46, 81], [46, 76.5]], spot: [31.5, 76.5], scale: 0.98 }, avoid: [[22, 70, 41, 79.5]],
+    // batch176:小河狸在書桌左邊時從左邊繞進去,在右邊時從右邊
+    desk: { viaR: [[46, 81], [46, 76.5]], viaL: [[22, 81], [22, 76.5]], spot: [31.5, 76.5], scale: 0.98 }, avoid: [[22, 70, 41, 79.5]],
     pet: { cx: 69.5, feet: 84, h: 38.5 },
     floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
     go: {
@@ -37,14 +38,16 @@ const SCENES = {
     calendar: [11.7, 31.4, 16.1, 39.0], todo: [19.7, 35.2, 24.9, 47.5], windows: [[26.0, 28.0, 40.0, 51.5], [73.5, 30.5, 86.5, 54.2]], frame: [90.2, 37.5, 94.25, 46.3],
     chest: [7, 69, 17.2, 82.5], shelves: [[6.5, 41, 23, 68], [61, 34, 71, 78]], beaver: [76.5, 56, 87, 83], lamps: [[22.5, 17, 28.5, 30], [70.5, 17, 76.5, 30]], hall: [47, 36, 58, 78],
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
-    pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
-    desk: { via: [[41.5, 81], [41.5, 78.6]], spot: [31, 78.6], scale: 0.95 }, avoid: [[23.5, 70, 39, 80.5]],
+    // batch176:書桌原本太高、像浮在地上 → 放低縮小,桌腳踩在地毯上
+    pet: { cx: 80, feet: 81, h: 37 }, table: [25, 65.8, 37, 82],
+    desk: { viaR: [[41.5, 83], [41.5, 80.8]], viaL: [[22.5, 83], [22.5, 80.8]], spot: [31, 80.8], scale: 0.8 }, avoid: [[23.5, 74, 39, 82.6]],
+    behindZone: [21, 50, 40.5, 81.6], frontY: 83,
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
     // batch156:點東西時小河狸走到旁邊站的位置 [x, 腳 y](%);patrol = 好幾天沒來時來回走的兩端
     go: {
       calendar: [23, 80], todo: [22.5, 78], window0: [41.5, 80], window1: [80, 81], frame: [89, 80], chest: [22, 81.5],
-      shelf0: [22.5, 78], shelf1: [66, 80], table: [40, 79.5], lamp0: [25.5, 81.5], lamp1: [73.5, 81], hall: [52, 82],
+      shelf0: [22.5, 78], shelf1: [66, 80], table: [40, 81], lamp0: [22, 83], lamp1: [73.5, 81], hall: [52, 82],
       web0: [86, 80], web1: [22.5, 80], web2: [54, 82],
     },
     patrol: [[30, 81.5], [80, 81]],
@@ -78,7 +81,7 @@ const inFloor = (floor, x, y) => !!floor && floor.some(([l, t, r, b]) => x >= l 
 // 越往房間後面越小
 const depth = (feet, base) => Math.min(1.1, Math.max(0.45, 1 + (feet - base) * 0.03));
 // 直線走得過去就直接走;中間會經過牆或家具時,先走到前面的地板(y 81)再過去
-function route(floor, from, to, ratio, avoid) {
+function route(floor, from, to, ratio, avoid, frontY = 81) {
   // batch174:經過書桌那一段不能從書桌裡穿過去(例如從右邊走到 To Do),改走書桌前面
   const hit = (x, y) => !!avoid && avoid.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
   const ok = (a, b) => Array.from({ length: 13 }, (_, i) => i / 12).every((k) => {
@@ -87,7 +90,7 @@ function route(floor, from, to, ratio, avoid) {
     return inFloor(floor, x, y) && !hit(x, y);
   });
   if (ok(from, to)) return [to];
-  const front = (p) => ({ cx: Math.min(91, Math.max(22, p.cx)), feet: 81 });
+  const front = (p) => ({ cx: Math.min(91, Math.max(22, p.cx)), feet: frontY });
   return [front(from), front(to), to].filter((p, i, arr) => i === 0 || p.cx !== arr[i - 1].cx || p.feet !== arr[i - 1].feet);
 }
 
@@ -204,7 +207,8 @@ export default function Room() {
     // batch174:點書桌 → 走到書桌後面,低頭拿筆寫字
     if (key === 'table' && scene.desk) {
       if (!canWalk()) return false;
-      const { via, spot } = scene.desk;
+      const { spot } = scene.desk;
+      const via = here.cx < spot[0] ? scene.desk.viaL : scene.desk.viaR;
       preload(['write'], bvRef.current?.scarf);
       walkTo(pt(spot), { via: [...via, spot], then: then || (() => setAnim('write')) });
       return true;
@@ -223,10 +227,12 @@ export default function Room() {
     // batch174:從書桌後面離開時,照原路繞出來
     const desk = scene.desk;
     const fromDesk = desk && Math.abs(here.cx - desk.spot[0]) < 0.6 && Math.abs(here.feet - desk.spot[1]) < 0.6;
-    const start = fromDesk ? pt(desk.via[0]) : here;
+    // 往左邊去就從左邊繞出來,往右邊去就從右邊
+    const outVia = fromDesk ? (target.cx < desk.spot[0] ? desk.viaL : desk.viaR) : null;
+    const start = fromDesk ? pt(outVia[0]) : here;
     const pts = [
-      ...(fromDesk ? [...desk.via].reverse().map(pt) : []),
-      ...(via ? [...route(scene.floor, start, pt(via[0]), r, scene.avoid), ...via.slice(1).map(pt)] : route(scene.floor, start, target, r, scene.avoid)),
+      ...(fromDesk ? [...outVia].reverse().map(pt) : []),
+      ...(via ? [...route(scene.floor, start, pt(via[0]), r, scene.avoid, scene.frontY), ...via.slice(1).map(pt)] : route(scene.floor, start, target, r, scene.avoid, scene.frontY)),
     ];
     let t = 0;
     let prev = here;
