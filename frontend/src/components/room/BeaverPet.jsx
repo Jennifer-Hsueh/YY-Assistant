@@ -25,6 +25,8 @@ export const SEQ = {
   // 來回走等你時,走到一頭停下來:停住、抬頭、望遠、轉身(舊的「等你」05–08,縮放對齊新走路圖)
   lookR: { f: r('look', 1, 4), ms: 650 },
   lookL: { f: r('look', 1, 4), ms: 650, flip: true },
+  // batch174:在書桌後面寫字(低頭拿筆寫字的圖還沒到,先用站著的圖)
+  write: { f: ['joy-01'], loop: true, bob: true },
   // batch173:蓋房(戴黃色安全帽):扛樹枝走進來 → 放下 → 敲槌子、鋸木頭輪流;點牠看設計圖;好幾天沒拿到樹枝或睡覺時間坐著擦汗;蓋好時歡呼
   carry: { f: ['build-carry-01', 'build-carry-02'], ms: 260, loop: true },
   put: { f: ['build-put-01', 'build-put-01'], ms: 550 },

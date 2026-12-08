@@ -18,6 +18,10 @@ const SCENES = {
     calendar: [13.3, 34, 24.3, 45], todo: [26.3, 35.5, 35.8, 47], windows: [[62.6, 35.7, 75.9, 56]], frame: [83.2, 43.5, 90.3, 52.7],
     chest: [7.5, 71, 21, 82], shelves: [[7.5, 46, 23.3, 70]], lamps: [[45, 17, 55, 30.5]], hall: [40.5, 38, 57, 72.5],
     table: [23.5, 58.5, 39.5, 77], tableImg: false, behind: 0,
+    // batch174:書桌從房間圖剪下來(public/room/table-single*.webp,整張大小、只有書桌)疊在上面,小河狸才能走到書桌後面
+    tableCut: true, behindZone: [18, 55, 47, 77.6],
+    // 書桌:從右邊走到書桌旁邊 → 往後 → 走到書桌後面寫字;avoid = 走路不能穿過書桌(改走書桌前面)
+    desk: { via: [[46, 81], [46, 76]], spot: [31.5, 75.5] }, avoid: [[22, 70, 41, 79.5]],
     pet: { cx: 69.5, feet: 84, h: 38.5 },
     floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
     go: {
@@ -34,6 +38,7 @@ const SCENES = {
     chest: [7, 69, 17.2, 82.5], shelves: [[6.5, 41, 23, 68], [61, 34, 71, 78]], beaver: [76.5, 56, 87, 83], lamps: [[22.5, 17, 28.5, 30], [70.5, 17, 76.5, 30]], hall: [47, 36, 58, 78],
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
     pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
+    desk: { via: [[41.5, 81], [41.5, 76.8]], spot: [31, 76.5] }, avoid: [[23.5, 70, 39, 80.5]],
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
     // batch156:點東西時小河狸走到旁邊站的位置 [x, 腳 y](%);patrol = 好幾天沒來時來回走的兩端
@@ -73,8 +78,14 @@ const inFloor = (floor, x, y) => !!floor && floor.some(([l, t, r, b]) => x >= l 
 // 越往房間後面越小
 const depth = (feet, base) => Math.min(1.1, Math.max(0.45, 1 + (feet - base) * 0.03));
 // 直線走得過去就直接走;中間會經過牆或家具時,先走到前面的地板(y 81)再過去
-function route(floor, from, to, ratio) {
-  const ok = (a, b) => Array.from({ length: 13 }, (_, i) => i / 12).every((k) => inFloor(floor, a.cx + (b.cx - a.cx) * k, a.feet + (b.feet - a.feet) * k));
+function route(floor, from, to, ratio, avoid) {
+  // batch174:經過書桌那一段不能從書桌裡穿過去(例如從右邊走到 To Do),改走書桌前面
+  const hit = (x, y) => !!avoid && avoid.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
+  const ok = (a, b) => Array.from({ length: 13 }, (_, i) => i / 12).every((k) => {
+    const x = a.cx + (b.cx - a.cx) * k;
+    const y = a.feet + (b.feet - a.feet) * k;
+    return inFloor(floor, x, y) && !hit(x, y);
+  });
   if (ok(from, to)) return [to];
   const front = (p) => ({ cx: Math.min(91, Math.max(22, p.cx)), feet: 81 });
   return [front(from), front(to), to].filter((p, i, arr) => i === 0 || p.cx !== arr[i - 1].cx || p.feet !== arr[i - 1].feet);
@@ -125,7 +136,8 @@ export default function Room() {
   }, [sceneName]); // eslint-disable-line react-hooks/exhaustive-deps
   const walkRef = useRef([]);
   const here = pos || home;
-  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * depth(here.feet, scene.pet.feet), ratio: scene.w / scene.h } : null;
+  const atDesk = !!scene.desk && Math.abs(here.cx - scene.desk.spot[0]) < 0.6 && Math.abs(here.feet - scene.desk.spot[1]) < 0.6;
+  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * (atDesk ? 1 : depth(here.feet, scene.pet.feet)), ratio: scene.w / scene.h } : null;
   const [anim, setAnim] = useState(null); // 正在播的動作
   const [busy, setBusy] = useState(false);
   const [flying, setFlying] = useState(null);
@@ -189,6 +201,13 @@ export default function Room() {
   }
   // 點東西:打開它,小河狸同時走到旁邊
   function goTo(key, then) {
+    // batch174:點書桌 → 走到書桌後面,低頭拿筆寫字
+    if (key === 'table' && scene.desk) {
+      if (!canWalk()) return false;
+      const { via, spot } = scene.desk;
+      walkTo(pt(spot), { via: [...via, spot], then: then || (() => setAnim('write')) });
+      return true;
+    }
     const spot = scene.go?.[key];
     if (!spot || !canWalk()) return false;
     walkTo(pt(spot), then ? { then } : undefined);
@@ -196,11 +215,18 @@ export default function Room() {
   }
 
   // 走到某一點:一段一段走(中間會經過不能站的地方時,先走到前面的地板再過去)
-  function walkTo(target, { remember = true, then } = {}) {
+  function walkTo(target, { remember = true, then, via } = {}) {
     walkRef.current.forEach(clearTimeout);
     walkRef.current = [];
     const r = scene.w / scene.h;
-    const pts = route(scene.floor, here, target, r);
+    // batch174:從書桌後面離開時,照原路繞出來
+    const desk = scene.desk;
+    const fromDesk = desk && Math.abs(here.cx - desk.spot[0]) < 0.6 && Math.abs(here.feet - desk.spot[1]) < 0.6;
+    const start = fromDesk ? pt(desk.via[0]) : here;
+    const pts = [
+      ...(fromDesk ? [...desk.via].reverse().map(pt) : []),
+      ...(via ? [...route(scene.floor, start, pt(via[0]), r, scene.avoid), ...via.slice(1).map(pt)] : route(scene.floor, start, target, r, scene.avoid)),
+    ];
     let t = 0;
     let prev = here;
     for (const p of pts) {
@@ -522,6 +548,8 @@ export default function Room() {
             {scene.tableImg !== false && <img src="/beaver/table.webp" alt="" draggable="false" className="pointer-events-none h-full w-full" />}
           </button>
         )}
+        {/* batch174:手機版的書桌(從房間圖剪下來),小河狸走到書桌後面時會被擋住 */}
+        {scene.tableCut && <img src={room === 'home' ? '/room/table-single.webp' : `/room/table-single-${room}.webp`} alt="" draggable="false" className="pointer-events-none absolute inset-0 z-[4] h-full w-full" />}
         {/* 蜘蛛網:超過 24 小時沒來長出來,點一下小河狸拿樹枝清掉 */}
         {scene.webs && bv?.webs > 0 && scene.webs.slice(0, bv.webs >= 2 ? scene.webs.length : 1).map((w, i) => (
           <button key={i} type="button" aria-label={t('pet_web')} onClick={() => sweepWebs(i)}
@@ -533,7 +561,7 @@ export default function Room() {
         {anchor ? (
           anim && (
             <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs} scarf={bv?.scarf || savedScarf()}
-              z={here.feet < (scene.behind ?? 79) ? 3 : 5}
+              z={here.feet < (scene.behind ?? 79) || (scene.behindZone && here.cx >= scene.behindZone[0] && here.cx <= scene.behindZone[2] && here.feet >= scene.behindZone[1] && here.feet <= scene.behindZone[3]) ? 3 : 5}
               bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
               onBubble={feed}
               growl={anim === 'lying' || anim === 'belly' ? t('pet_growl') : null} />
