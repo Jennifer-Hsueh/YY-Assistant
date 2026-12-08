@@ -21,7 +21,7 @@ const SCENES = {
     // batch174:書桌從房間圖剪下來(public/room/table-single*.webp,整張大小、只有書桌)疊在上面,小河狸才能走到書桌後面
     tableCut: true, behindZone: [18, 55, 47, 77.6],
     // 書桌:從右邊走到書桌旁邊 → 往後 → 走到書桌後面寫字;avoid = 走路不能穿過書桌(改走書桌前面)
-    desk: { via: [[46, 81], [46, 76]], spot: [31.5, 75.5] }, avoid: [[22, 70, 41, 79.5]],
+    desk: { via: [[46, 81], [46, 76.5]], spot: [31.5, 76.5], scale: 0.98 }, avoid: [[22, 70, 41, 79.5]],
     pet: { cx: 69.5, feet: 84, h: 38.5 },
     floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
     go: {
@@ -38,7 +38,7 @@ const SCENES = {
     chest: [7, 69, 17.2, 82.5], shelves: [[6.5, 41, 23, 68], [61, 34, 71, 78]], beaver: [76.5, 56, 87, 83], lamps: [[22.5, 17, 28.5, 30], [70.5, 17, 76.5, 30]], hall: [47, 36, 58, 78],
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
     pet: { cx: 80, feet: 81, h: 37 }, table: [24.5, 61.4, 37.5, 79],
-    desk: { via: [[41.5, 81], [41.5, 76.8]], spot: [31, 76.5] }, avoid: [[23.5, 70, 39, 80.5]],
+    desk: { via: [[41.5, 81], [41.5, 78.6]], spot: [31, 78.6], scale: 0.95 }, avoid: [[23.5, 70, 39, 80.5]],
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
     // batch156:點東西時小河狸走到旁邊站的位置 [x, 腳 y](%);patrol = 好幾天沒來時來回走的兩端
@@ -137,7 +137,7 @@ export default function Room() {
   const walkRef = useRef([]);
   const here = pos || home;
   const atDesk = !!scene.desk && Math.abs(here.cx - scene.desk.spot[0]) < 0.6 && Math.abs(here.feet - scene.desk.spot[1]) < 0.6;
-  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * (atDesk ? 1 : depth(here.feet, scene.pet.feet)), ratio: scene.w / scene.h } : null;
+  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * (atDesk ? scene.desk.scale ?? 1 : depth(here.feet, scene.pet.feet)), ratio: scene.w / scene.h } : null;
   const [anim, setAnim] = useState(null); // 正在播的動作
   const [busy, setBusy] = useState(false);
   const [flying, setFlying] = useState(null);
@@ -205,6 +205,7 @@ export default function Room() {
     if (key === 'table' && scene.desk) {
       if (!canWalk()) return false;
       const { via, spot } = scene.desk;
+      preload(['write'], bvRef.current?.scarf);
       walkTo(pt(spot), { via: [...via, spot], then: then || (() => setAnim('write')) });
       return true;
     }
