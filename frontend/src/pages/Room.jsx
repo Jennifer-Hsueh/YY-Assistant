@@ -7,6 +7,7 @@ import { moodEmoji } from '../lib/moods';
 import { ymd } from '../lib/recurrence';
 import { Card, CardContent } from '../components/ui/card';
 import BeaverPet, { BASE, FlyingFood, preload } from '../components/room/BeaverPet';
+import { SCARVES, SCARF_COST, saveScarf, savedScarf } from '../lib/scarf';
 
 // 小河狸的家:房間圖(public/room)上的東西都可以點——月曆=今天行程、To Do=待辦、窗戶=今天心情的天氣、
 // 相框=日常時光的照片、書櫃=月刊書櫃、檯燈=開關燈、小河狸=說一句話。座標是圖片寬高的百分比 [左, 上, 右, 下]
@@ -47,6 +48,20 @@ const SCENES = {
   },
 };
 
+// batch173:蓋房與走廊另一頭的房間。累計存到 99 枝樹枝蓋好一間,依序是櫻花、海邊、楓葉、星空
+// (格局跟原本的樹屋一樣,能點的地方、窗戶遮罩都沿用);還沒蓋完的那間是工地
+const STYLES = ['spring', 'seaside', 'autumn', 'night'];
+const ROOM_KEY = 'yy_room'; // 上次在哪一間(記在這台裝置)
+const SEEN_KEY = 'yy_houses_seen'; // 看過幾間蓋好的房間(新房間第一次進去小河狸會歡呼)
+const STAGE_AT = [33, 55, 88]; // 0~32 空地、33~54 地基、55~87 蓋牆、88~98 屋頂
+const stageOf = (n) => STAGE_AT.filter((x) => n >= x).length;
+const REST_DAYS = 3; // 超過 3 天沒拿到樹枝,小河狸在工地坐著休息
+const SITE = {
+  single: { w: 1024, h: 1024, img: (k) => `/room/build-${k}.webp`, pet: { cx: 36, feet: 84, h: 38.5 }, feet0: 93, start: 6 },
+  wide: { w: 1600, h: 795, img: (k) => `/room/build-wide-${k}.webp`, pet: { cx: 30, feet: 81, h: 37 }, feet0: 94, start: 4 },
+};
+const readNum = (k, d) => { try { const v = Number(localStorage.getItem(k)); return Number.isFinite(v) && localStorage.getItem(k) !== null ? v : d; } catch { return d; } };
+
 const WEATHER = { sunny: 'sun', flower: 'sun', love: 'sun', exclaim: 'sun', cloudy: 'cloud', question: 'cloud', rainy: 'rain', angry: 'storm', storm: 'storm' };
 
 const box = ([l, t, r, b]) => ({ left: `${l}%`, top: `${t}%`, width: `${r - l}%`, height: `${b - t}%` });
@@ -70,7 +85,24 @@ export default function Room() {
   const isDesktop = useIsDesktop();
   // 手機版:每次打開隨機一個場景(小河狸坐著喝咖啡/走來走去)
   const sceneName = isDesktop ? 'wide' : 'single';
-  const scene = SCENES[sceneName];
+  const [bv, setBv] = useState(null); // 伺服器上的小河狸狀態
+  // batch173:現在在哪一間:home=原本的樹屋、STYLES 裡的=蓋好的房間、site=工地
+  const [roomId, setRoomId] = useState(() => { try { return localStorage.getItem(ROOM_KEY) || 'home'; } catch { return 'home'; } });
+  const houses = Math.min(bv?.houses ?? 0, STYLES.length);
+  const rooms = ['home', ...STYLES.slice(0, houses), ...(houses < STYLES.length ? ['site'] : [])];
+  const room = !bv || rooms.includes(roomId) ? roomId : 'home';
+  const isSite = room === 'site';
+  const stage = stageOf(bv?.house_twigs ?? 0);
+  const roomRef = useRef(room);
+  roomRef.current = room;
+  const scene = useMemo(() => {
+    const base = SCENES[sceneName];
+    if (room === 'site') {
+      const st = SITE[sceneName];
+      return { w: st.w, h: st.h, src: st.img(stage), pet: { ...st.pet, feet: stage === 0 ? st.feet0 : st.pet.feet }, lamps: [], windows: [], shelves: [] };
+    }
+    return STYLES.includes(room) ? { ...base, src: `/room/room-${room}-${sceneName}.webp` } : base;
+  }, [sceneName, room, stage]);
   const posKey = `${PET_POS_KEY}_${sceneName}`;
   // 小河狸站的位置:點地板會走過去,停在那裡超過 1 小時就走回窗戶前(記在這台裝置)
   const home = scene.pet ? { cx: scene.pet.cx, feet: scene.pet.feet } : null;
@@ -94,7 +126,6 @@ export default function Room() {
   const walkRef = useRef([]);
   const here = pos || home;
   const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * depth(here.feet, scene.pet.feet), ratio: scene.w / scene.h } : null;
-  const [bv, setBv] = useState(null); // 伺服器上的小河狸狀態
   const [anim, setAnim] = useState(null); // 正在播的動作
   const [busy, setBusy] = useState(false);
   const [flying, setFlying] = useState(null);
@@ -111,20 +142,29 @@ export default function Room() {
     const load = (first) => api.getBeaver().then(({ beaver }) => {
       if (!alive) return;
       setBv(beaver);
+      saveScarf(beaver.scarf);
       if (!first) return;
       const base = BASE[beaver.state];
-      preload([base]);
+      preload([base], beaver.scarf);
+      // batch173:第一次記下已經蓋好幾間(之前蓋好的不歡呼);有新蓋好的房間就說一聲
+      const built = Math.min(beaver.houses || 0, STYLES.length);
+      const seen = readNum(SEEN_KEY, -1);
+      if (seen < 0) { try { localStorage.setItem(SEEN_KEY, String(built)); } catch { /* ignore */ } }
+      else if (built > seen) setTimeout(() => alive && say(t('build_new_room').replace('{room}', t(`room_style_${STYLES[built - 1]}`))), 1200);
+      const valid = ['home', ...STYLES.slice(0, built), ...(built < STYLES.length ? ['site'] : [])];
+      if (!valid.includes(roomRef.current)) setRoomId('home');
+      if (roomRef.current === 'site' && valid.includes('site')) { enterSite(beaver); return; }
       if (beaver.away_days >= 2 && beaver.state !== 'sleep') { setAnim('idle'); setTimeout(() => alive && startPatrol(), 600); }
       else if (beaver.wake && beaver.state !== 'sleep') setAnim('wake');
       else setAnim(base);
-      setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle', 'walkR']), 1500);
+      setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle', 'walkR'], beaver.scarf), 1500);
     }).catch(() => { if (alive && first) setAnim('idle'); }); // 讀不到(例如 SQL 還沒跑)也讓小河狸站著
     load(true);
     const id = setInterval(() => { if (document.visibilityState === 'visible') load(false); }, 5 * 60e3);
     return () => { alive = false; clearInterval(id); };
   }, []);
   // 狀態變了(例如時間到了開始想小魚):沒在播一次性的動作時,換成新的樣子
-  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait', 'walkR', 'walkL', 'lookR', 'lookL'];
+  const ONESHOT = ['wake', 'eat', 'joy', 'joyShort', 'dance', 'sweep', 'wait', 'walkR', 'walkL', 'lookR', 'lookL', 'carry', 'put', 'plan', 'done'];
   const patrolRef = useRef(false);
   const pt = ([cx, feet]) => ({ cx, feet });
   // 好幾天沒來:在房間裡來回走,走到一頭停下來抬頭、望遠、轉身,再走回去;點小河狸才停下來開心
@@ -188,7 +228,7 @@ export default function Room() {
   useEffect(() => () => walkRef.current.forEach(clearTimeout), []);
   // 停在別的地方超過 1 小時:自己走回窗戶前
   useEffect(() => {
-    if (!pos || !home || moveMs) return undefined;
+    if (!pos || !home || moveMs || isSite) return undefined;
     let at = Date.now();
     try { at = JSON.parse(localStorage.getItem(posKey) || 'null')?.at || at; } catch { /* ignore */ }
     const id = setTimeout(() => {
@@ -213,10 +253,79 @@ export default function Room() {
     walkTo({ cx, feet });
   }
   useEffect(() => {
+    if (roomRef.current === 'site') return;
     if (bv && anim && !ONESHOT.includes(anim) && anim !== BASE[bv.state]) setAnim(BASE[bv.state]);
   }, [bv]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── batch173:工地與換房間 ──
+  // 睡覺時間,或超過 3 天沒拿到樹枝:在工地坐著擦汗
+  function siteRest(b) {
+    if (!b) return false;
+    if (b.state === 'sleep') return true;
+    if (!b.last_twig_day || !b.today) return false;
+    return (Date.parse(b.today) - Date.parse(b.last_twig_day)) / 864e5 > REST_DAYS;
+  }
+  // 進工地:扛著樹枝從左邊走進來 → 放下 → 敲槌子、鋸木頭
+  function enterSite(b = bvRef.current) {
+    const st = SITE[sceneName];
+    const feet = stageOf(b?.house_twigs ?? 0) === 0 ? st.feet0 : st.pet.feet;
+    walkRef.current.forEach(clearTimeout);
+    walkRef.current = [];
+    patrolRef.current = false;
+    preload(['carry', 'put', 'work', 'plan', 'rest'], b?.scarf);
+    setMoveMs(0);
+    if (siteRest(b)) { setPos(null); setAnim('rest'); return; }
+    setPos({ cx: st.start, feet });
+    setAnim('carry');
+    const ms = ((st.pet.cx - st.start) / PET_SPEED) * 1400;
+    walkRef.current.push(setTimeout(() => { setMoveMs(ms); setPos(null); }, 80));
+    walkRef.current.push(setTimeout(() => { setMoveMs(0); setAnim('put'); }, 80 + ms));
+  }
+  // 換房間:畫面淡出 → 換圖 → 淡入
+  const [fade, setFade] = useState(false);
+  const nextRoom = rooms[(rooms.indexOf(room) + 1) % rooms.length];
+  function switchRoom(next) {
+    if (next === roomRef.current) return;
+    setFocus(null);
+    setLine(null);
+    setFade(true);
+    setTimeout(() => {
+      walkRef.current.forEach(clearTimeout);
+      walkRef.current = [];
+      patrolRef.current = false;
+      roomRef.current = next;
+      setRoomId(next);
+      try { localStorage.setItem(ROOM_KEY, next); } catch { /* ignore */ }
+      setMoveMs(0);
+      setPos(null);
+      const idx = STYLES.indexOf(next);
+      if (next === 'site') enterSite();
+      else if (idx >= 0 && idx + 1 > readNum(SEEN_KEY, 0) && bvRef.current?.state !== 'sleep') {
+        // 新蓋好的房間第一次進來:戴著安全帽歡呼
+        try { localStorage.setItem(SEEN_KEY, String(idx + 1)); } catch { /* ignore */ }
+        preload(['done'], bvRef.current?.scarf);
+        setAnim('done');
+      } else setAnim(BASE[bvRef.current?.state] || 'idle');
+      setFade(false);
+    }, 380);
+  }
+  // 點走廊:小河狸走進走廊,再換到下一間
+  function goHall() {
+    if (rooms.length < 2) { pick('hall'); return; }
+    if (!goTo('hall', () => switchRoom(nextRoom))) switchRoom(nextRoom);
+  }
+  function siteLine() {
+    const b = bvRef.current;
+    if (!b) return '';
+    if (siteRest(b)) return t(b.state === 'sleep' ? 'pet_sleeping' : 'build_say_rest');
+    return t('build_say').replace('{room}', t(`room_style_${STYLES[houses] || STYLES[0]}`)).replace('{n}', b.house_twigs).replace('{max}', b.house_max).replace('{left}', b.house_max - b.house_twigs);
+  }
+
   function animDone(name) {
+    if (roomRef.current === 'site') {
+      if (name === 'put' || name === 'plan') setAnim(siteRest(bvRef.current) ? 'rest' : 'work');
+      return;
+    }
     if (name === 'lookL' && patrolRef.current) { walkTo(pt(scene.patrol[1]), { remember: false, then: () => setAnim('lookR') }); return; }
     if (name === 'lookR' && patrolRef.current) { walkTo(pt(scene.patrol[0]), { remember: false, then: () => setAnim('lookL') }); return; }
     if (name === 'eat') { setAnim(flying?.after || 'joyShort'); setFlying(null); return; }
@@ -234,18 +343,20 @@ export default function Room() {
       if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
     } finally { setBusy(false); }
   }
-  async function eatTreat() {
-    if (busy || !bv?.treats) return;
+  // batch172:棉花糖不再拿來跳舞,改成 3 個換一條新顏色的圍巾;換過的顏色可以隨時換回來
+  async function pickScarf(id) {
+    if (busy || !bv) return;
+    const owned = (bv.scarves || ['red']).includes(id);
+    if (!owned && bv.treats < SCARF_COST) return;
     setBusy(true);
     try {
-      const { beaver } = await api.beaverTreat();
+      const { beaver, bought } = await api.beaverScarf(id);
+      preload([BASE[beaver.state] || 'idle', 'dance', 'joy', 'joyShort', 'eat', 'sweep', 'walkR'], beaver.scarf);
       setBv((b) => ({ ...b, ...beaver }));
-      setFocus(null);
-      setFlying({ img: '/beaver/cotton-candy.webp', after: 'dance' });
-      setAnim('eat');
+      saveScarf(beaver.scarf);
+      if (bought && beaver.state !== 'sleep') { setFocus(null); setAnim('dance'); }
     } catch (e) {
       if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
-      setLine(e.data?.error === 'sleeping' ? t('pet_sleeping') : null);
     } finally { setBusy(false); }
   }
   async function sweepWebs(i = 0) {
@@ -260,6 +371,11 @@ export default function Room() {
     } catch { setSweeping(false); } finally { setBusy(false); }
   }
   function tapPet() {
+    if (isSite) {
+      if (anim === 'work') setAnim('plan');
+      say(siteLine());
+      return;
+    }
     if (stopPatrol() || anim === 'wait') { setAnim('joy'); return; }
     talk();
   }
@@ -340,7 +456,7 @@ export default function Room() {
   const sayRef = useRef(null);
   const petW = anchor ? anchor.h / anchor.ratio : 0;
   const [bl, bt, br] = anchor ? [anchor.cx - petW / 2, anchor.feet - anchor.h * 0.72, anchor.cx + petW / 2] : scene.beaver;
-  const cal = scene.calendar;
+  const cal = scene.calendar || [0, 0, 0, 0]; // 工地沒有月曆
   const calW = cal[2] - cal[0];
 
   return (
@@ -348,9 +464,10 @@ export default function Room() {
       <h1 className="page-title-row page-title mb-1 text-lg font-semibold">{t('nav_room')}</h1>
       <p className="mb-3 text-sm text-muted-foreground">{t('room_hint')}</p>
 
-      <div className="room-stage relative mx-auto w-full select-none" style={{ aspectRatio: `${scene.w} / ${scene.h}`, containerType: 'inline-size' }}>
+      <div className={`room-stage relative mx-auto w-full select-none transition-opacity duration-300 ${fade ? 'opacity-0' : 'opacity-100'}`} style={{ aspectRatio: `${scene.w} / ${scene.h}`, containerType: 'inline-size' }}>
         <img src={scene.src} alt="" onClick={tapFloor} className={`absolute inset-0 h-full w-full transition-[filter] duration-500 ${night ? 'room-night' : ''}`} draggable="false" />
 
+        {!isSite && (<>
         {/* 夜晚:檯燈的光 */}
         {night && scene.lamps.map((l, i) => (
           <span key={i} className="room-glow pointer-events-none absolute" style={{ left: `${(l[0] + l[2]) / 2}%`, top: `${l[3]}%` }} />
@@ -399,7 +516,7 @@ export default function Room() {
         <button type="button" aria-label={t('room_frame')} className={hot} style={box(scene.frame)} onClick={() => pick('frame')} />
         <button type="button" aria-label={t('room_chest')} className={hot} style={box(scene.chest)} onClick={() => pick('chest')} />
         {scene.lamps.map((l, i) => <button key={i} type="button" aria-label={t('room_lamp')} className={hot} style={box(l)} onClick={() => { goTo(`lamp${i}`); setNight((v) => !v); }} />)}
-        {scene.hall && <button type="button" aria-label={t('room_hall')} className={hot} style={box(scene.hall)} onClick={() => pick('hall')} />}
+        {scene.hall && <button type="button" aria-label={t('room_hall')} className={hot} style={box(scene.hall)} onClick={goHall} />}
         {scene.table && (
           <button type="button" aria-label={t('room_table')} className={`${hot} z-[4]`} style={box(scene.table)} onClick={() => pick('table')}>
             {scene.tableImg !== false && <img src="/beaver/table.webp" alt="" draggable="false" className="pointer-events-none h-full w-full" />}
@@ -412,9 +529,10 @@ export default function Room() {
             <img src="/beaver/web.webp" alt="" draggable="false" className="pet-web pointer-events-none h-full w-full" style={w.flip ? { transform: 'scaleX(-1)' } : undefined} />
           </button>
         ))}
+        </>)}
         {anchor ? (
           anim && (
-            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs}
+            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs} scarf={bv?.scarf || savedScarf()}
               z={here.feet < (scene.behind ?? 79) ? 3 : 5}
               bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
               onBubble={feed}
@@ -434,6 +552,18 @@ export default function Room() {
         {/* 讓人知道小河狸可以點 */}
         {!anchor && <span className="room-ping pointer-events-none absolute" style={{ left: `${(bl + br) / 2}%`, top: `${bt}%` }} />}
       </div>
+
+      {/* batch173:換房間(蓋好的房間+工地);點走廊也會依序換過去 */}
+      {bv && rooms.length > 1 && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+          {rooms.map((r) => (
+            <button key={r} type="button" onClick={() => switchRoom(r)}
+              className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${r === room ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-muted'}`}>
+              {t(`room_style_${r}`)}{r === 'site' ? ` ${bv.house_twigs}/${bv.house_max}` : ''}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 小河狸今天的小魚、存的樹枝和棉花糖 */}
       {bv && (
@@ -514,12 +644,25 @@ export default function Room() {
                   <>
                     <p className="flex items-center gap-2"><img src="/beaver/twig.webp" alt="" className="h-4 w-auto" />{t('pet_twigs').replace('{n}', bv.twigs)}<span className="text-xs text-muted-foreground">{t('pet_house').replace('{n}', bv.house_twigs).replace('{max}', bv.house_max)}</span></p>
                     <p className="flex items-center gap-2"><img src="/beaver/cotton-candy.webp" alt="" className="h-5 w-auto" />{t('pet_treats').replace('{n}', bv.treats)}</p>
-                    {bv.treats > 0 && (
-                      <button type="button" disabled={busy || bv.state === 'sleep'} onClick={eatTreat}
-                        className="rounded-full border border-border px-3 py-1 text-sm hover:bg-muted disabled:opacity-40">
-                        {bv.state === 'sleep' ? t('pet_sleeping') : t('pet_give_treat')}
-                      </button>
-                    )}
+                    {/* 圍巾:換過的顏色點了就換;沒換過的要 3 個棉花糖 */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {SCARVES.map((s) => {
+                        const owned = (bv.scarves || ['red']).includes(s.id);
+                        const on = (bv.scarf || 'red') === s.id;
+                        return (
+                          <button key={s.id} type="button" aria-label={t(`scarf_${s.id}`)} title={t(`scarf_${s.id}`)}
+                            disabled={busy || on || (!owned && bv.treats < SCARF_COST)} onClick={() => pickScarf(s.id)}
+                            className={`relative h-9 w-9 rounded-full ring-offset-2 ring-offset-card ${on ? 'ring-2 ring-foreground' : ''} ${!owned && bv.treats < SCARF_COST ? 'opacity-40' : ''}`}
+                            style={{ background: s.color }}>
+                            {!owned && (
+                              <span className="absolute -bottom-1.5 -right-1.5 flex items-center gap-px rounded-full bg-card px-1 text-[10px] font-medium shadow">
+                                <img src="/beaver/cotton-candy.webp" alt="" className="h-3 w-auto" />{SCARF_COST}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <p className="text-xs text-muted-foreground">{t('pet_how')}</p>
                   </>
                 )}

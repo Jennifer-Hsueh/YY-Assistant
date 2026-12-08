@@ -53,7 +53,12 @@ async function save(userId, patch, exists) {
   }
 }
 
-const blank = () => ({ tz: null, fish_day: null, fish_today: 0, last_fed_at: null, last_visit_at: null, visit_day: null, webs: 0, twigs: 0, twigs_total: 0, twig_day: null, treats: 0, treat_day: null, treat_today: 0, mood_day: null });
+const blank = () => ({ tz: null, fish_day: null, fish_today: 0, last_fed_at: null, last_visit_at: null, visit_day: null, webs: 0, twigs: 0, twigs_total: 0, twig_day: null, treats: 0, treat_day: null, treat_today: 0, mood_day: null, scarf: 'red', scarves: ['red'] });
+
+// batch172:圍巾顏色,3 個棉花糖換一個新顏色(換過的可以隨時換回來)
+const SCARVES = ['red', 'blue', 'purple', 'green', 'yellow'];
+const SCARF_COST = 3;
+const ownedScarves = (r) => { const list = Array.isArray(r.scarves) && r.scarves.length ? r.scarves : ['red']; return list.includes('red') ? list : ['red', ...list]; };
 
 // 現在小河狸的樣子(只依伺服器的時間計算)
 function compute(row, tz, now = new Date()) {
@@ -87,7 +92,11 @@ function compute(row, tz, now = new Date()) {
     houses: Math.floor(r.twigs_total / HOUSE_TWIGS),
     house_twigs: r.twigs_total % HOUSE_TWIGS,
     house_max: HOUSE_TWIGS,
+    last_twig_day: r.twig_day, // batch173:工地裡超過 3 天沒拿到樹枝就坐著休息
     treats: r.treats,
+    scarf: SCARVES.includes(r.scarf) ? r.scarf : 'red',
+    scarves: ownedScarves(r),
+    scarf_cost: SCARF_COST,
     webs: r.webs,
     today,
     hour,
@@ -136,6 +145,24 @@ async function eatTreat(req) {
   return { beaver: compute({ ...row, treats: row.treats - 1 }, tz) };
 }
 
+async function setScarf(req) {
+  const uid = req.user.id;
+  const id = String(req.body?.scarf || '');
+  if (!SCARVES.includes(id)) return { error: 'bad_scarf' };
+  const row = await load(uid);
+  const tz = tzOf(req, row);
+  const r = { ...blank(), ...(row || {}) };
+  const owned = ownedScarves(r);
+  if (owned.includes(id)) {
+    await save(uid, { scarf: id }, !!row);
+    return { beaver: compute({ ...r, scarf: id }, tz), bought: false };
+  }
+  if (r.treats < SCARF_COST) return { error: 'not_enough', beaver: compute(r, tz) };
+  const patch = { scarf: id, scarves: [...owned, id], treats: r.treats - SCARF_COST };
+  await save(uid, patch, !!row);
+  return { beaver: compute({ ...r, ...patch }, tz), bought: true };
+}
+
 async function clearWebs(req) {
   const uid = req.user.id;
   const row = await load(uid);
@@ -171,4 +198,4 @@ async function award(req, kind, opts = {}) {
   }
 }
 
-module.exports = { visit, feed, eatTreat, clearWebs, award, compute, localAt, dayOf, parts, FISH_MAX, TREAT_MAX, HOUSE_TWIGS };
+module.exports = { visit, feed, eatTreat, setScarf, clearWebs, award, compute, localAt, dayOf, parts, FISH_MAX, TREAT_MAX, HOUSE_TWIGS };

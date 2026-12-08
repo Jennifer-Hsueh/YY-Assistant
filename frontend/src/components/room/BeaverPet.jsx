@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { beaverSrc } from '../../lib/scarf';
 
 // 小河狸養成的動畫(圖在 public/beaver,512×512 透明 webp,腳底在 y≈90.4%)
 // 每個動作是一串圖:ms = 每張停留時間,loop = 一直重複;沒 loop 的播完呼叫 onDone
@@ -24,26 +25,34 @@ export const SEQ = {
   // 來回走等你時,走到一頭停下來:停住、抬頭、望遠、轉身(舊的「等你」05–08,縮放對齊新走路圖)
   lookR: { f: r('look', 1, 4), ms: 650 },
   lookL: { f: r('look', 1, 4), ms: 650, flip: true },
+  // batch173:蓋房(戴黃色安全帽):扛樹枝走進來 → 放下 → 敲槌子、鋸木頭輪流;點牠看設計圖;好幾天沒拿到樹枝或睡覺時間坐著擦汗;蓋好時歡呼
+  carry: { f: ['build-carry-01', 'build-carry-02'], ms: 260, loop: true },
+  put: { f: ['build-put-01', 'build-put-01'], ms: 550 },
+  work: { f: [...times(['build-hammer-01', 'build-hammer-02'], 4), ...times(['build-saw-01', 'build-saw-02'], 4)], ms: 420, loop: true },
+  plan: { f: ['build-plan-01', 'build-plan-01', 'build-plan-01'], ms: 700 },
+  rest: { f: ['build-rest-01'], loop: true, bob: true },
+  done: { f: times(['build-done-01', 'build-done-02'], 4), ms: 320 },
 };
 export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'full' };
 // 有些圖的小河狸畫得比較高或低,往下(+)/往上(-)移,讓腳底對齊
 const DY = { sleep: 8.9, eat: -6, think: -6 };
 // 走路的圖小河狸不在正中間,左右移一點讓身體跟站著時對齊(佔圖寬的比例)
 const DX = { walkR: 0.011, walkL: -0.135, lookR: 0.011, lookL: -0.135 };
-const src = (f) => `/beaver/${f}.webp`;
+const src = (f, scarf) => beaverSrc(f, scarf); // batch172:依圍巾顏色換資料夾
 
 const loaded = new Set();
-export function preload(names) {
+export function preload(names, scarf) {
   for (const n of names) for (const f of SEQ[n]?.f || []) {
-    if (loaded.has(f)) continue;
-    loaded.add(f);
+    const u = src(f, scarf);
+    if (loaded.has(u)) continue;
+    loaded.add(u);
     const img = new Image();
-    img.src = src(f);
+    img.src = u;
   }
 }
 
 // anchor: { cx: 中心 x%, feet: 腳底 y%, h: 圖高佔房間高度%, ratio: 房間寬÷高 }
-export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label, moveMs = 0, z = 5 }) {
+export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label, moveMs = 0, z = 5, scarf }) {
   const seq = SEQ[anim] || SEQ.idle;
   const [i, setI] = useState(0);
   const doneRef = useRef(onDone);
@@ -77,7 +86,7 @@ export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubbl
       <button type="button" aria-label={label} onClick={onTap}
         className={`room-hot absolute ${seq.bob ? 'pet-bob' : ''}`}
         style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0, zIndex: z, ...move }}>
-        <img src={src(frame)} alt="" draggable="false" className="pointer-events-none h-full w-full" style={seq.flip ? { transform: 'scaleX(-1)' } : undefined} />
+        <img src={src(frame, scarf)} alt="" draggable="false" className="pointer-events-none h-full w-full" style={seq.flip ? { transform: 'scaleX(-1)' } : undefined} />
       </button>
       {/* 想著小魚的泡泡:點小魚就能餵食 */}
       {bubble && (

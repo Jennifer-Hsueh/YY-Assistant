@@ -1,6 +1,8 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-08', short: ['小河狸蓋房子', 'Beaver builds rooms'], detail: ['點走廊可以到工地看小河狸蓋房子：累計存到 99 枝樹枝就蓋好一間新房間，依序是櫻花房、海邊小屋、楓葉房、星空房。蓋好的房間點走廊或下方的按鈕就能過去。', 'Tap the hallway to visit the building site. Every 99 twigs finish a new room: cherry, seaside, maple, then starry. Visit them through the hallway or the buttons below.'] },
+  { date: '2026-12-08', short: ['小河狸換圍巾', 'Scarf colors'], detail: ['點小河狸家的木箱，3 個棉花糖可以換一條新顏色的圍巾（湖水藍、薰衣草紫、抹茶綠、檸檬黃），換過的顏色隨時可以換回來。', 'Tap the chest in Beaver’s home: 3 cotton candies get a scarf in a new color (lake blue, lavender, matcha green, lemon yellow). Colors you have can be switched back anytime.'] },
   { date: '2026-12-07', short: ['轉帳可以選日期', 'Transfer dates'], detail: ['轉帳時可以選日期，補記之前的轉帳也會記在正確的那一天。', 'You can now pick a date for transfers, so past transfers land on the right day.'] },
   { date: '2026-12-07', short: ['iPhone 用鍵盤麥克風說', 'iPhone uses keyboard dictation'], detail: ['iPhone 上快速新增選好要記什麼，會直接跳出輸入框和鍵盤，按鍵盤上的麥克風說就能帶入。', 'On iPhone, quick add now opens a text box with the keyboard right away. Tap the keyboard’s microphone to speak.'] },
   { date: '2026-12-07', short: ['語音沒反應時改用鍵盤', 'Keyboard fallback for voice'], detail: ['快速新增用說的，如果語音沒有收到字，會直接換成輸入框，可以用鍵盤上的麥克風說。', 'If voice stops responding in quick add, it switches to a text box so you can use your keyboard’s microphone.'] },
