@@ -180,6 +180,22 @@ const at = (day, h, m = 0) => new Date(L.localAt(day, h, TZ).getTime() + m * 60e
   r = await call(c.scarf, { user: S, body: { scarf: 'blue' } });
   ok(r.status === 200 && !r.json.bought && r.json.beaver.treats === 1, 'switch to owned blue free');
 
+  // batch177:吊帶衣,5 個棉花糖買一件;脫下不用錢
+  const O = R();
+  db.yy_beaver.push({ user_id: O, tz: TZ, twigs: 0, twigs_total: 0, treats: 7, webs: 0 });
+  r = await call(c.get, { user: O });
+  ok(r.json.beaver.outfit === null && r.json.beaver.outfits.length === 0 && r.json.beaver.outfit_cost === 5, 'no outfit by default');
+  r = await call(c.outfit, { user: O, body: { outfit: 'tuxedo' } });
+  ok(r.status === 409 && r.json.error === 'bad_outfit', 'unknown outfit refused');
+  r = await call(c.outfit, { user: O, body: { outfit: 'crab' } });
+  ok(r.status === 200 && r.json.bought && r.json.beaver.outfit === 'crab' && r.json.beaver.treats === 2 && r.json.beaver.outfits.join() === 'crab', 'buy crab for 5');
+  r = await call(c.outfit, { user: O, body: { outfit: 'flower' } });
+  ok(r.status === 409 && r.json.error === 'not_enough', 'not enough for 2nd outfit');
+  r = await call(c.outfit, { user: O, body: { outfit: 'none' } });
+  ok(r.status === 200 && !r.json.bought && r.json.beaver.outfit === null && r.json.beaver.treats === 2, 'take off free');
+  r = await call(c.outfit, { user: O, body: { outfit: 'crab' } });
+  ok(r.status === 200 && !r.json.bought && r.json.beaver.outfit === 'crab' && r.json.beaver.treats === 2, 'wear owned crab free');
+
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 })();

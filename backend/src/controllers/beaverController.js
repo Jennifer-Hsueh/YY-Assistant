@@ -17,5 +17,6 @@ module.exports = {
   feed: wrap('feed', B.feed),
   treat: wrap('treat', B.eatTreat),
   scarf: wrap('scarf', B.setScarf),
+  outfit: wrap('outfit', B.setOutfit),
   webs: wrap('webs', B.clearWebs),
 };

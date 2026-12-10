@@ -34,7 +34,7 @@ const REQUIRED = {
   yy_recurring_items: 'id, ledger_id, start_time, end_time',
   yy_user_blocks: 'blocker_id',
   yy_user_reports: 'id, status',
-  yy_beaver: 'user_id, tz, fish_day, fish_today, last_fed_at, last_visit_at, visit_day, webs, twigs, twigs_total, twig_day, treats, treat_day, treat_today, mood_day, scarf, scarves',
+  yy_beaver: 'user_id, tz, fish_day, fish_today, last_fed_at, last_visit_at, visit_day, webs, twigs, twigs_total, twig_day, treats, treat_day, treat_today, mood_day, scarf, scarves, outfit, outfits',
 };
 
 let status = { ok: null, missing: [] };

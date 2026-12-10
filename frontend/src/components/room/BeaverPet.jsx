@@ -40,12 +40,12 @@ export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'ly
 const DY = { sleep: 8.9, eat: -6, think: -6 };
 // 走路的圖小河狸不在正中間,左右移一點讓身體跟站著時對齊(佔圖寬的比例)
 const DX = { walkR: 0.011, walkL: -0.135, lookR: 0.011, lookL: -0.135 };
-const src = (f, scarf) => beaverSrc(f, scarf); // batch172:依圍巾顏色換資料夾
+const src = (f, scarf, outfit) => beaverSrc(f, scarf, outfit); // batch172 圍巾顏色、batch177 吊帶衣
 
 const loaded = new Set();
-export function preload(names, scarf) {
+export function preload(names, scarf, outfit) {
   for (const n of names) for (const f of SEQ[n]?.f || []) {
-    const u = src(f, scarf);
+    const u = src(f, scarf, outfit);
     if (loaded.has(u)) continue;
     loaded.add(u);
     const img = new Image();
@@ -54,7 +54,7 @@ export function preload(names, scarf) {
 }
 
 // anchor: { cx: 中心 x%, feet: 腳底 y%, h: 圖高佔房間高度%, ratio: 房間寬÷高 }
-export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label, moveMs = 0, z = 5, scarf }) {
+export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubble, growl, label, moveMs = 0, z = 5, scarf, outfit }) {
   const seq = SEQ[anim] || SEQ.idle;
   const [i, setI] = useState(0);
   const doneRef = useRef(onDone);
@@ -88,7 +88,7 @@ export default function BeaverPet({ anchor, anim, onDone, onTap, bubble, onBubbl
       <button type="button" aria-label={label} onClick={onTap}
         className={`room-hot absolute ${seq.bob ? 'pet-bob' : ''}`}
         style={{ left: `${left}%`, top: `${top}%`, width: `${wPct}%`, height: `${h}%`, padding: 0, zIndex: z, pointerEvents: 'none', ...move }}>
-        <img src={src(frame, scarf)} alt="" draggable="false" className="pointer-events-none h-full w-full" style={seq.flip ? { transform: 'scaleX(-1)' } : undefined} />
+        <img src={src(frame, scarf, outfit)} alt="" draggable="false" className="pointer-events-none h-full w-full" style={seq.flip ? { transform: 'scaleX(-1)' } : undefined} />
         {/* batch176:只有小河狸的身體能點(圖四周透明的地方不擋住後面的書桌、To Do) */}
         <span className="absolute" style={{ left: '24%', right: '24%', top: '14%', bottom: '8%', pointerEvents: 'auto' }} />
       </button>

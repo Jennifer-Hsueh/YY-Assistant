@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-09', short: ['小河狸商店、吊帶衣', 'Shop and overalls'], detail: ['小河狸的家下面多了「商店」：3 個棉花糖換一條圍巾，5 個棉花糖買一件吊帶衣（小花、工具、棉花糖、棒棒糖、滑板鞋、螃蟹、台灣）。目前走路時看得到衣服，其他動作陸續補上。', 'Beaver’s home now has a Shop: 3 cotton candies for a scarf, 5 for a pair of overalls (flowers, tools, cotton candy, lollipops, sneakers, crabs, Taiwan). Outfits show while walking for now; more poses are coming.'] },
   { date: '2026-12-08', short: ['書桌調整', 'Desk fixes'], detail: ['小河狸在書桌左邊時會直接從左邊繞到書桌後面；電腦版書桌放低、踩在地毯上；小河狸旁邊的空白處不會再擋住後面的東西。', 'Beaver now goes behind the desk from whichever side it’s on, the desktop desk sits on the rug, and the empty space around Beaver no longer blocks taps.'] },
   { date: '2026-12-08', short: ['小河狸在書桌寫字', 'Beaver writes at the desk'], detail: ['點書桌，小河狸會走到書桌後面，低頭拿筆寫字，寫一陣子會抬頭對你笑。', 'Tap the desk and Beaver goes behind it to write, looking up to smile now and then.'] },
   { date: '2026-12-08', short: ['小河狸會繞過書桌', 'Beaver walks around the desk'], detail: ['小河狸走去 To Do 時會從書桌前面經過；點書桌，小河狸會走到書桌後面。', 'Beaver now walks in front of the desk on the way to the To Do list, and tapping the desk sends Beaver behind it.'] },

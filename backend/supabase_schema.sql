@@ -637,3 +637,7 @@ alter table yy_beaver enable row level security;
 -- batch172:小河狸圍巾顏色(3 個棉花糖換一個顏色,換過的存在 scarves)
 alter table yy_beaver add column if not exists scarf text not null default 'red';
 alter table yy_beaver add column if not exists scarves text[] not null default '{red}';
+
+-- batch177:小河狸的吊帶衣(5 個棉花糖買一件,買過的隨時換穿)
+alter table yy_beaver add column if not exists outfit text;
+alter table yy_beaver add column if not exists outfits text[] not null default '{}';

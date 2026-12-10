@@ -53,11 +53,15 @@ async function save(userId, patch, exists) {
   }
 }
 
-const blank = () => ({ tz: null, fish_day: null, fish_today: 0, last_fed_at: null, last_visit_at: null, visit_day: null, webs: 0, twigs: 0, twigs_total: 0, twig_day: null, treats: 0, treat_day: null, treat_today: 0, mood_day: null, scarf: 'red', scarves: ['red'] });
+const blank = () => ({ tz: null, fish_day: null, fish_today: 0, last_fed_at: null, last_visit_at: null, visit_day: null, webs: 0, twigs: 0, twigs_total: 0, twig_day: null, treats: 0, treat_day: null, treat_today: 0, mood_day: null, scarf: 'red', scarves: ['red'], outfit: null, outfits: [] });
 
 // batch172:圍巾顏色,3 個棉花糖換一個新顏色(換過的可以隨時換回來)
 const SCARVES = ['red', 'blue', 'purple', 'green', 'yellow'];
 const SCARF_COST = 3;
+// batch177:吊帶衣,5 個棉花糖買一件(買過的隨時換穿;脫下不用錢)
+const OUTFITS = ['flower', 'tools', 'cottoncandy', 'lollipop', 'sneaker', 'crab', 'taiwan'];
+const OUTFIT_COST = 5;
+const ownedOutfits = (r) => (Array.isArray(r.outfits) ? r.outfits.filter((o) => OUTFITS.includes(o)) : []);
 const ownedScarves = (r) => { const list = Array.isArray(r.scarves) && r.scarves.length ? r.scarves : ['red']; return list.includes('red') ? list : ['red', ...list]; };
 
 // 現在小河狸的樣子(只依伺服器的時間計算)
@@ -97,6 +101,9 @@ function compute(row, tz, now = new Date()) {
     scarf: SCARVES.includes(r.scarf) ? r.scarf : 'red',
     scarves: ownedScarves(r),
     scarf_cost: SCARF_COST,
+    outfit: OUTFITS.includes(r.outfit) && ownedOutfits(r).includes(r.outfit) ? r.outfit : null,
+    outfits: ownedOutfits(r),
+    outfit_cost: OUTFIT_COST,
     webs: r.webs,
     today,
     hour,
@@ -163,6 +170,26 @@ async function setScarf(req) {
   return { beaver: compute({ ...r, ...patch }, tz), bought: true };
 }
 
+// outfit: 衣服代號;'none' 或空字串 = 脫下
+async function setOutfit(req) {
+  const uid = req.user.id;
+  const raw = req.body?.outfit;
+  const id = raw == null || raw === '' || raw === 'none' ? null : String(raw);
+  if (id && !OUTFITS.includes(id)) return { error: 'bad_outfit' };
+  const row = await load(uid);
+  const tz = tzOf(req, row);
+  const r = { ...blank(), ...(row || {}) };
+  const owned = ownedOutfits(r);
+  if (!id || owned.includes(id)) {
+    await save(uid, { outfit: id }, !!row);
+    return { beaver: compute({ ...r, outfit: id }, tz), bought: false };
+  }
+  if (r.treats < OUTFIT_COST) return { error: 'not_enough', beaver: compute(r, tz) };
+  const patch = { outfit: id, outfits: [...owned, id], treats: r.treats - OUTFIT_COST };
+  await save(uid, patch, !!row);
+  return { beaver: compute({ ...r, ...patch }, tz), bought: true };
+}
+
 async function clearWebs(req) {
   const uid = req.user.id;
   const row = await load(uid);
@@ -198,4 +225,4 @@ async function award(req, kind, opts = {}) {
   }
 }
 
-module.exports = { visit, feed, eatTreat, setScarf, clearWebs, award, compute, localAt, dayOf, parts, FISH_MAX, TREAT_MAX, HOUSE_TWIGS };
+module.exports = { visit, feed, eatTreat, setScarf, setOutfit, clearWebs, award, compute, localAt, dayOf, parts, FISH_MAX, TREAT_MAX, HOUSE_TWIGS };
