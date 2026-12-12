@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-12', short: ['小河狸從書桌旁邊走', 'Beaver walks around the desk'], detail: ['小河狸進出書桌會從書桌旁邊繞，不會再穿過書桌；寫字時筆更靠近桌面。', 'Beaver now goes around the side of the desk instead of through it, and the pen sits closer to the desk while writing.'] },
   { date: '2026-12-12', short: ['小河狸大小一致', 'Beaver stays one size'], detail: ['小河狸在房間裡走到哪裡都一樣大，走到書桌後面寫字也不會忽然變大或變小。', 'Beaver is now the same size everywhere in the room, including at the desk.'] },
   { date: '2026-12-12', short: ['跑過去也穿吊帶衣', 'Overalls on the run'], detail: ['小河狸從頁面底部跑過去、拿咖啡散步、跌倒時，也會穿著你幫牠買的吊帶衣。', 'When Beaver runs, strolls with coffee, or trips along the bottom of the page, it now wears the overalls you picked.'] },
   { date: '2026-12-09', short: ['小河狸商店、吊帶衣', 'Shop and overalls'], detail: ['小河狸的家下面多了「商店」：3 個棉花糖換一條圍巾，5 個棉花糖買一件吊帶衣（小花、工具、棉花糖、棒棒糖、滑板鞋、螃蟹、台灣）。目前走路時看得到衣服，其他動作陸續補上。', 'Beaver’s home now has a Shop: 3 cotton candies for a scarf, 5 for a pair of overalls (flowers, tools, cotton candy, lollipops, sneakers, crabs, Taiwan). Outfits show while walking for now; more poses are coming.'] },

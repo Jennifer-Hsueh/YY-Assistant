@@ -19,10 +19,11 @@ const SCENES = {
     chest: [7.5, 71, 21, 82], shelves: [[7.5, 46, 23.3, 70]], lamps: [[45, 17, 55, 30.5]], hall: [40.5, 38, 57, 72.5],
     table: [23.5, 58.5, 39.5, 77], tableImg: false, behind: 0,
     // batch174:書桌從房間圖剪下來(public/room/table-single*.webp,整張大小、只有書桌)疊在上面,小河狸才能走到書桌後面
-    tableCut: true, behindZone: [18, 55, 47, 77.6],
+    tableCut: true, behindZone: [10, 55, 53, 77.6],
     // 書桌:從右邊走到書桌旁邊 → 往後 → 走到書桌後面寫字;avoid = 走路不能穿過書桌(改走書桌前面)
     // batch176:小河狸在書桌左邊時從左邊繞進去,在右邊時從右邊
-    desk: { viaR: [[46, 81], [46, 76.5]], viaL: [[22, 81], [22, 76.5]], spot: [31.5, 76.5] }, avoid: [[22, 70, 41, 79.5]],
+    // batch180:繞的位置離書桌遠一點(小河狸整隻離開書桌才換前後),writeDy = 寫字時往下放一點讓筆碰到桌面
+    desk: { viaR: [[51, 81], [51, 76.5]], viaL: [[12.5, 81], [12.5, 76.5]], spot: [31.5, 76.5], writeDy: 1 }, avoid: [[22, 70, 41, 79.5]],
     pet: { cx: 69.5, feet: 84, h: 38.5 },
     floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
     go: {
@@ -40,8 +41,8 @@ const SCENES = {
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
     // batch176:書桌原本太高、像浮在地上 → 放低縮小,桌腳踩在地毯上
     pet: { cx: 80, feet: 81, h: 37 }, table: [25, 65.8, 37, 82],
-    desk: { viaR: [[41.5, 83], [41.5, 80.8]], viaL: [[22.5, 83], [22.5, 80.8]], spot: [31, 80.8] }, avoid: [[23.5, 74, 39, 82.6]],
-    behindZone: [21, 50, 40.5, 81.6], frontY: 83,
+    desk: { viaR: [[43, 83], [43, 80.8]], viaL: [[19.5, 83], [19.5, 80.8]], spot: [31, 80.8], writeDy: 2.5 }, avoid: [[23.5, 74, 39, 82.6]],
+    behindZone: [18, 50, 44, 81.6], frontY: 83,
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
     // batch156:點東西時小河狸走到旁邊站的位置 [x, 腳 y](%);patrol = 好幾天沒來時來回走的兩端
@@ -582,7 +583,7 @@ export default function Room() {
         </>)}
         {anchor ? (
           anim && (
-            <BeaverPet anchor={anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs} scarf={bv?.scarf || savedScarf()} outfit={bv ? bv.outfit : savedOutfit()}
+            <BeaverPet anchor={anim === 'write' && scene.desk?.writeDy ? { ...anchor, feet: anchor.feet + scene.desk.writeDy } : anchor} anim={anim} onDone={animDone} onTap={tapPet} label="🦫" moveMs={moveMs} scarf={bv?.scarf || savedScarf()} outfit={bv ? bv.outfit : savedOutfit()}
               z={here.feet < (scene.behind ?? 79) || (scene.behindZone && here.cx >= scene.behindZone[0] && here.cx <= scene.behindZone[2] && here.feet >= scene.behindZone[1] && here.feet <= scene.behindZone[3]) ? 3 : 5}
               bubble={bv?.can_feed && ['think', 'belly', 'lying'].includes(anim) ? { img: '/beaver/fish.webp', label: t('pet_feed') } : null}
               onBubble={feed}
