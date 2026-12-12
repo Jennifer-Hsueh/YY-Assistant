@@ -22,7 +22,7 @@ const SCENES = {
     tableCut: true, behindZone: [18, 55, 47, 77.6],
     // 書桌:從右邊走到書桌旁邊 → 往後 → 走到書桌後面寫字;avoid = 走路不能穿過書桌(改走書桌前面)
     // batch176:小河狸在書桌左邊時從左邊繞進去,在右邊時從右邊
-    desk: { viaR: [[46, 81], [46, 76.5]], viaL: [[22, 81], [22, 76.5]], spot: [31.5, 76.5], scale: 0.98 }, avoid: [[22, 70, 41, 79.5]],
+    desk: { viaR: [[46, 81], [46, 76.5]], viaL: [[22, 81], [22, 76.5]], spot: [31.5, 76.5] }, avoid: [[22, 70, 41, 79.5]],
     pet: { cx: 69.5, feet: 84, h: 38.5 },
     floor: [[22, 78, 88, 87], [40, 75, 88, 78]],
     go: {
@@ -40,7 +40,7 @@ const SCENES = {
     // batch153:房間圖裡沒有小河狸了,改成會動的小河狸(站在右邊窗戶前);左邊房間地毯上放書桌,點書看微光拾憶
     // batch176:書桌原本太高、像浮在地上 → 放低縮小,桌腳踩在地毯上
     pet: { cx: 80, feet: 81, h: 37 }, table: [25, 65.8, 37, 82],
-    desk: { viaR: [[41.5, 83], [41.5, 80.8]], viaL: [[22.5, 83], [22.5, 80.8]], spot: [31, 80.8], scale: 0.8 }, avoid: [[23.5, 74, 39, 82.6]],
+    desk: { viaR: [[41.5, 83], [41.5, 80.8]], viaL: [[22.5, 83], [22.5, 80.8]], spot: [31, 80.8] }, avoid: [[23.5, 74, 39, 82.6]],
     behindZone: [21, 50, 40.5, 81.6], frontY: 83,
     // batch154:點地板小河狸會走過去(點東西照舊打開,走廊是「更多房間」所以不能走進去)。floor = 腳可以站的範圍 [左, 上, 右, 下](%):左房間、前面地板、右房間
     floor: [[21.5, 76, 44, 84], [44, 79, 60, 84], [60, 76, 92, 84]],
@@ -79,7 +79,6 @@ const PET_STAY_MS = 60 * 60e3; // 停在別處 1 小時後走回窗戶前
 const PET_SPEED = 11; // 每秒走房間寬度的 11%
 const inFloor = (floor, x, y) => !!floor && floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b);
 // 越往房間後面越小
-const depth = (feet, base) => Math.min(1.1, Math.max(0.45, 1 + (feet - base) * 0.03));
 // 直線走得過去就直接走;中間會經過牆或家具時,先走到前面的地板(y 81)再過去
 function route(floor, from, to, ratio, avoid, frontY = 81) {
   // batch174:經過書桌那一段不能從書桌裡穿過去(例如從右邊走到 To Do),改走書桌前面
@@ -139,8 +138,8 @@ export default function Room() {
   }, [sceneName]); // eslint-disable-line react-hooks/exhaustive-deps
   const walkRef = useRef([]);
   const here = pos || home;
-  const atDesk = !!scene.desk && Math.abs(here.cx - scene.desk.spot[0]) < 0.6 && Math.abs(here.feet - scene.desk.spot[1]) < 0.6;
-  const anchor = scene.pet ? { ...scene.pet, ...here, h: scene.pet.h * (atDesk ? scene.desk.scale ?? 1 : depth(here.feet, scene.pet.feet)), ratio: scene.w / scene.h } : null;
+  // batch179:小河狸在房間裡都一樣大(不再依前後遠近縮放,走到書桌也不變大變小)
+  const anchor = scene.pet ? { ...scene.pet, ...here, ratio: scene.w / scene.h } : null;
   const [anim, setAnim] = useState(null); // 正在播的動作
   const [busy, setBusy] = useState(false);
   const [flying, setFlying] = useState(null);
