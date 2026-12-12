@@ -13,7 +13,10 @@ export const SCARF_COST = 3;
 export const OUTFITS = ['flower', 'tools', 'cottoncandy', 'lollipop', 'sneaker', 'crab', 'taiwan'];
 export const OUTFIT_COST = 5;
 // 已經畫好穿衣服版本的動作圖;還沒畫的先用沒穿衣服的圖。新的圖到了加在這裡
-export const OUTFIT_FRAMES = new Set(['walk-01', 'walk-02', 'walk-03', 'walk-04']);
+export const OUTFIT_FRAMES = new Set([
+  'walk-01', 'walk-02', 'walk-03', 'walk-04', // batch177
+  'run-01', 'run-02', 'coffee-01', 'coffee-02', 'fall-01', 'fall-02', 'stand-01', // batch178:頁面底部跑過去(256px)
+]);
 
 export function beaverSrc(frame, scarf, outfit) {
   const sc = scarf && scarf !== 'red' ? `scarf-${scarf}/` : '';
