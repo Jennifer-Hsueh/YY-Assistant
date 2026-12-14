@@ -2,7 +2,9 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import { JA } from '../content/i18n.ja';
 
 // 支援的語言(下拉選單的順序);日文沒有的字先用英文,再沒有才用中文
-export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
+// batch181:日語介面先關掉(翻譯都還在);要打開時把 JA_ENABLED 改成 true
+const JA_ENABLED = false;
+export const LANGS = [['zh', '中文'], ['en', 'English'], ...(JA_ENABLED ? [['ja', '日本語']] : [])];
 const FALLBACK = { zh: ['zh'], en: ['en', 'zh'], ja: ['ja', 'en', 'zh'] };
 const VALID = new Set(LANGS.map(([k]) => k));
 export const HTML_LANG = { zh: 'zh-Hant', en: 'en', ja: 'ja' };
@@ -1516,7 +1518,11 @@ const LanguageContext = createContext(null);
 
 export function LanguageProvider({ children }) {
   const [language, setLang] = useState(() => {
-    try { const l = localStorage.getItem('language'); return VALID.has(l) ? l : 'zh'; } catch { return 'zh'; }
+    try {
+      const l = localStorage.getItem('language');
+      if (l === 'ja' && !JA_ENABLED) return 'en'; // 之前選日文的人先改用英文
+      return VALID.has(l) ? l : 'zh';
+    } catch { return 'zh'; }
   });
 
   useEffect(() => {
