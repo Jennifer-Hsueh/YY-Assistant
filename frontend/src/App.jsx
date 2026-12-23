@@ -11,6 +11,7 @@ import RunningBeaver from './components/RunningBeaver';
 import SlipPopup from './components/SlipPopup';
 import Sidebar from './components/Sidebar';
 import FloatingAddButton from './components/FloatingAddButton';
+import ToastHost from './components/ToastHost';
 import { PlanLockModal } from './components/PlanNotice';
 import NegativeBalanceModal from './components/NegativeBalanceModal';
 import TermsConsentModal from './components/TermsConsentModal';
@@ -83,6 +84,7 @@ function ProtectedLayout({ children }) {
       <RunningBeaver />
       <BottomNav />
       <FloatingAddButton />
+      <ToastHost />
       <BeaverBubble />
       <SlipPopup />
       <PlanLockModal />

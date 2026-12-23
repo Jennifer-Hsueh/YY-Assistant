@@ -7,9 +7,22 @@
 // 3. 如果某一次什麼都沒收到,下一次改用新的物件(兩種瀏覽器毛病都能避開)
 // batch170:iPhone/iPad(所有 iOS 瀏覽器都是 WebKit)有已知毛病(WebKit bug 321436):麥克風打開後收不到聲音,
 // 最後回 aborted(使用者診斷碼「a x:aborted e」)。iOS 上不用網頁語音辨識,改用鍵盤上的麥克風(系統聽寫,正常)
-const IS_IOS = typeof navigator !== 'undefined'
+// batch182:iOS 也先試網頁語音;收不到聲音(blocked)就標記 broken,之後這個頁面直接改用鍵盤麥克風
+export const IS_IOS = typeof navigator !== 'undefined'
   && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-export const SpeechRec = typeof window !== 'undefined' && !IS_IOS ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+export const SpeechRec = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition || null : null;
+
+// 沒收到字的原因(給畫面顯示):denied 沒權限、nomic 找不到麥克風、network 連不上語音服務、
+// nospeech 沒聽到說話、blocked 麥克風開了卻收不到聲音(iOS WebKit 毛病)、other 其他
+export function failReason(trace) {
+  const has = (x) => trace.some((t) => t.includes(x));
+  if (has('not-allowed') || has('service-not-allowed')) return 'denied';
+  if (has('audio-capture')) return 'nomic';
+  if (has('network')) return 'network';
+  if (has('no-speech')) return 'nospeech';
+  if (has('aborted') || (IS_IOS && !trace.includes('s'))) return 'blocked';
+  return 'other';
+}
 const LANG_TAG = { zh: 'zh-TW', en: 'en-US', ja: 'ja-JP' };
 const QUIET_MS = 9000; // 開始後這麼久都沒收到任何字,就先停下來
 
@@ -71,13 +84,14 @@ export function startSpeech({ language, onText, onEnd, onError }) {
       mark('e');
       speechStatus.trace = session.trace.join(' ');
       // 這次什麼都沒收到(不是自己按停的):下次換新的物件
+      let reason = null;
       if (!session.heard && !session.userStop) {
         shared = null;
-        // batch169:iPhone 上重新整理後第一次也收不到 → 只要這次沒收到字(不是沒權限),就改用鍵盤麥克風
-        const denied = session.trace.some((x) => x.includes('not-allowed'));
-        if (!denied) speechStatus.broken = true;
+        reason = failReason(session.trace);
+        // batch182:只有「麥克風開了卻收不到聲音」才判定語音壞了(單純沒說話不算)
+        if (reason === 'blocked') speechStatus.broken = true;
       }
-      onEnd?.(finalText.trim());
+      onEnd?.(finalText.trim(), reason);
     };
     current = session;
     try {

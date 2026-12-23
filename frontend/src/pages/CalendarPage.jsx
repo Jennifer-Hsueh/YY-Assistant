@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import ListSkeleton from '../components/ListSkeleton';
+import { showToast } from '../lib/toast';
+import { readDraft, writeDraft, dropDraft } from '../lib/useDraft';
 import { usePlan } from '../context/PlanContext';
 import { askUpgrade } from '../components/PlanNotice';
 import { Link } from 'react-router-dom';
@@ -9,7 +12,8 @@ import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 import DateInputSegmented from '../components/DateInputSegmented';
-import { REMIND_TIMED, REMIND_ALL_DAY, normalizeRemind, endAtIso } from '../lib/eventRemind';
+import { normalizeRemind, endAtIso, remindFromMinutes } from '../lib/eventRemind';
+import RemindSelect from '../components/RemindSelect';
 import CalendarSubNav from '../components/CalendarSubNav';
 import EventPeople, { EventInvites } from '../components/EventPeople';
 import CalendarSwitcher, { CalendarInvites, ColorDots, CAL_COLORS } from '../components/CalendarSwitcher';
@@ -95,6 +99,8 @@ export default function CalendarPage() {
   const inView = (ev) => calMode === 'overlay' || (ev.calendar_id || '') === (calCurrent || '');
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(() => ({ ...emptyForm, date: ymd(new Date()) }));
+  // batch182:新增行程的草稿(有填標題才保留),切換分頁後還在
+  const addDraft = (base) => { const d = readDraft('ev_add', null); return d?.title ? { ...base, ...d } : base; };
   const panelRef = useRef(null);
   // 循環行程:在行事曆上依頻率顯示每一次
   const [recurring, setRecurring] = useState([]);
@@ -154,7 +160,8 @@ export default function CalendarPage() {
     setActionMode(newMode);
     setEditSub(null);
     setActiveId(null);
-    setForm({ ...emptyForm, date: selectedDay || ymd(new Date()), calendar_id: calMode === 'switch' ? calCurrent : '' });
+    const base = { ...emptyForm, date: selectedDay || ymd(new Date()), calendar_id: calMode === 'switch' ? calCurrent : '' };
+    setForm(newMode === 'add' ? addDraft(base) : base);
   }
 
   function toDateInputValue(isoString) {
@@ -177,7 +184,7 @@ export default function CalendarPage() {
       note: ev.note || '',
       category: ev.category || '',
       color: ev.color || '#4F46E5',
-      remind: ev.remind_before_minutes == null ? 'none' : String(ev.remind_before_minutes),
+      remind: remindFromMinutes(ev.remind_before_minutes),
       ...(() => {
         // 有結束時間(且晚於開始)才帶入
         if (!ev.end_at || ev.end_at <= ev.start_at) return { end_date: '', end_time: '' };
@@ -216,8 +223,11 @@ export default function CalendarPage() {
     };
     if (actionMode === 'edit' && activeId) {
       await api.updateEvent(activeId, payload);
+      showToast(t('saved_ok'));
     } else {
       await api.createEvent(payload);
+      dropDraft('ev_add');
+      showToast(t('qa_ev_saved'));
     }
     resetAfterAction();
     load();
@@ -229,11 +239,20 @@ export default function CalendarPage() {
   // 換日或離開編輯時清掉勾選
   useEffect(() => { setChecked([]); setBulkConfirm(false); }, [selectedDay, actionMode, editSub]);
   useEffect(() => { setEditSub(null); }, [actionMode]);
+  useEffect(() => { if (actionMode === 'add' && !activeId) writeDraft('ev_add', form); }, [form, actionMode, activeId]);
+  // batch182:點當天行程直接編輯(循環行程到「循環行程」頁改)
+  function openEdit(ev) {
+    if (ev.recurring || !canCal) return;
+    setActionMode('edit');
+    pickEvent(ev);
+    if (!isDesktop) setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
   const toggleChecked = (id) => { setBulkConfirm(false); setChecked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])); };
   async function handleBulkDelete() {
     setBulkBusy(true);
     try {
       for (const id of checked) await api.deleteEvent(id);
+      showToast(t('deleted_ok'));
     } catch (err) {
       console.error(err);
     } finally {
@@ -246,6 +265,7 @@ export default function CalendarPage() {
 
   async function handleConfirmDelete() {
     await api.deleteEvent(activeId);
+    showToast(t('deleted_ok'));
     resetAfterAction();
     load();
   }
@@ -662,7 +682,7 @@ export default function CalendarPage() {
             ) : (
               <div className="space-y-1">
                 {selectedDayEvents.map((ev) => (
-                  <div key={ev.id} className="flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm">
+                  <div key={ev.id} onClick={() => openEdit(ev)} className={`flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm ${!ev.recurring && canCal ? 'cursor-pointer hover:bg-muted/50' : ''}`}>
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: eventColor(ev) }} />
                     <span className="shrink-0 font-amount text-xs text-muted-foreground">{timeRange(ev)}</span>
                     <span>{ev.recurring ? '🔁 ' : ''}{ev.title}</span>
@@ -721,14 +741,7 @@ export default function CalendarPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-xs text-muted-foreground">🔔 {t('cal_remind')}</span>
-                <Select value={normalizeRemind(form.remind, !!form.time)} onValueChange={(v) => setForm({ ...form, remind: v })}>
-                  <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {(form.time ? REMIND_TIMED : REMIND_ALL_DAY).map((v) => (
-                      <SelectItem key={v} value={v}>{t(`cal_remind_${v.replace('-', 'm')}`)}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <RemindSelect value={form.remind} hasTime={!!form.time} onChange={(v) => setForm({ ...form, remind: v })} />
               </div>
               <Select
                 value={form.category || 'none'}
@@ -864,14 +877,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">🔔 {t('cal_remind')}</span>
-                  <Select value={normalizeRemind(form.remind, !!form.time)} onValueChange={(v) => setForm({ ...form, remind: v })}>
-                    <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {(form.time ? REMIND_TIMED : REMIND_ALL_DAY).map((v) => (
-                        <SelectItem key={v} value={v}>{t(`cal_remind_${v.replace('-', 'm')}`)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <RemindSelect value={form.remind} hasTime={!!form.time} onChange={(v) => setForm({ ...form, remind: v })} />
                 </div>
                 <Select
                   value={form.category || 'none'}
@@ -919,7 +925,7 @@ export default function CalendarPage() {
       </div>
       </div>
 
-      {loading && <p className="mt-4 text-sm text-muted-foreground">{t('loading')}</p>}
+      {loading && <ListSkeleton rows={3} className="mt-4" />}
     </div>
   );
 }

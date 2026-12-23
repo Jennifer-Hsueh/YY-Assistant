@@ -31,8 +31,9 @@ async function sendEmail({ to, subject, html }) {
     return sendViaRelay({ to, subject, html });
   }
   if (!process.env.RESEND_API_KEY) {
-    console.warn('[emailService] RESEND_API_KEY not set — logging email instead of sending.');
-    console.log(`[emailService] would send to ${to}: ${subject}\n${html}`);
+    console.warn('[emailService] no email provider configured — email not sent.');
+    // 資安:信件可能含重設連結、收件人 email 是個資,只在本機開發時印出內容
+    if (process.env.NODE_ENV !== 'production' && !process.env.RENDER) console.log(`[emailService] (dev) would send: ${subject}\n${html}`);
     return { sent: false, reason: 'RESEND_API_KEY not configured' };
   }
 

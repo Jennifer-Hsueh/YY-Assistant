@@ -8,6 +8,12 @@ import { Input } from '../components/ui/input';
 import { Card, CardContent } from '../components/ui/card';
 import NoteCheck from '../components/NoteCheck';
 import { DateInput } from '../components/WheelInputs';
+import ListSkeleton from '../components/ListSkeleton';
+import { TodoDueFields, todoDuePayload, DueBadge } from '../components/TodoDue';
+import { sortTodos, dueFields } from '../lib/todoDue';
+import { remindFromMinutes } from '../lib/eventRemind';
+import { useDraft } from '../lib/useDraft';
+import { showToast } from '../lib/toast';
 
 const emptyFilters = { q: '', status: 'all', from: '', to: '' };
 const SEG = 'flex-1 rounded-md px-2 py-1.5 transition-colors';
@@ -19,8 +25,9 @@ const dayOf = (iso) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// 未完成在前、已完成在後;各自依建立時間新到舊
-const sortNotes = (list) => list.slice().sort((a, b) => (a.is_done === b.is_done ? b.created_at.localeCompare(a.created_at) : a.is_done ? 1 : -1));
+// 未完成在前(有期限的依期限、逾期最前)、已完成在後(batch182)
+const sortNotes = sortTodos;
+const emptyDue = { due_date: '', due_time: '', remind: 'none' };
 
 export default function Notes() {
   const { t } = useLanguage();
@@ -29,9 +36,13 @@ export default function Notes() {
   const [loading, setLoading] = useState(true);
   // 新增 / 編輯 / 查詢:點了才出現內容,再點一次收起
   const [mode, setMode] = useState(null);
-  const [draft, setDraft] = useState('');
+  // batch182:新增的草稿(含期限)切換分頁後保留
+  const [addForm, setAddForm, clearAdd] = useDraft('note_add', { text: '', ...emptyDue });
+  const draft = addForm.text;
+  const setDraft = (text) => setAddForm((f) => ({ ...f, text }));
   const [activeId, setActiveId] = useState(null);
   const [editText, setEditText] = useState('');
+  const [editDue, setEditDue] = useState(emptyDue);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [filters, setFilters] = useState(emptyFilters);
   const [busy, setBusy] = useState(false);
@@ -81,9 +92,10 @@ export default function Notes() {
     if (!draft.trim() || busy) return;
     setBusy(true);
     try {
-      const { note } = await api.createNote(draft);
+      const { note } = await api.createNote(draft, todoDuePayload(addForm));
       setNotes((list) => sortNotes([note, ...list]));
-      setDraft('');
+      clearAdd();
+      showToast(t('qa_note_saved'));
     } catch (err) {
       console.error(err);
     } finally {
@@ -102,10 +114,12 @@ export default function Notes() {
     }
   }
 
+  // batch182:點一筆就直接編輯(不用先按「編輯」)
   function pickNote(note) {
-    if (mode !== 'edit') return;
+    if (mode !== 'edit' && mode !== 'search') setMode('edit'); // 查詢中點結果:保留查詢條件,下面出現編輯
     setActiveId(note.id);
     setEditText(note.content);
+    setEditDue({ ...dueFields(note), remind: remindFromMinutes(note.remind_before_minutes) });
     setConfirmDelete(false);
   }
 
@@ -114,9 +128,10 @@ export default function Notes() {
     if (!editText.trim() || busy) return;
     setBusy(true);
     try {
-      const { note } = await api.updateNote(activeId, { content: editText });
+      const { note } = await api.updateNote(activeId, { content: editText, ...todoDuePayload(editDue) });
       setNotes((list) => sortNotes(list.map((n) => (n.id === note.id ? note : n))));
       setActiveId(null);
+      showToast(t('saved_ok'));
     } catch (err) {
       console.error(err);
     } finally {
@@ -131,6 +146,7 @@ export default function Notes() {
       setNotes((list) => list.filter((n) => n.id !== activeId));
       setActiveId(null);
       setConfirmDelete(false);
+      showToast(t('deleted_ok'));
     } catch (err) {
       console.error(err);
     } finally {
@@ -162,6 +178,7 @@ export default function Notes() {
               maxLength={2000}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
             />
+            <TodoDueFields value={addForm} onChange={(v) => setAddForm((f) => ({ ...f, ...v }))} />
             <Button type="submit" className="w-full" disabled={!draft.trim() || busy}>{t('notes_add')}</Button>
           </form>
         )}
@@ -170,7 +187,7 @@ export default function Notes() {
           <p className="py-1 text-center text-sm text-muted-foreground">{t('notes_pick_edit')}</p>
         )}
 
-        {mode === 'edit' && activeId && (
+        {activeId && (mode === 'edit' || mode === 'search') && (
           <form onSubmit={saveEdit} className="space-y-2">
             <textarea
               value={editText}
@@ -179,6 +196,7 @@ export default function Notes() {
               maxLength={2000}
               className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
             />
+            <TodoDueFields value={editDue} onChange={setEditDue} />
             {confirmDelete ? (
               <div className="space-y-2 rounded-md border border-border p-2">
                 <p className="text-sm">{t('notes_confirm_delete')}</p>
@@ -233,25 +251,24 @@ export default function Notes() {
   const list = (
     <div>
       {loading ? (
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        <Card><div className="p-4"><ListSkeleton rows={5} /></div></Card>
       ) : !showList ? null : notes.length === 0 ? (
         <p className="text-sm text-muted-foreground">{searching && hasFilter ? t('notes_no_results') : t('notes_empty')}</p>
       ) : (
         <Card>
           <ul className="divide-y divide-border">
             {notes.map((n) => {
-              const selectable = mode === 'edit';
               const active = activeId === n.id;
               return (
                 <li
                   key={n.id}
-                  onClick={selectable ? () => pickNote(n) : undefined}
-                  className={`flex gap-3 px-4 py-3 ${selectable ? 'cursor-pointer' : ''} ${active ? 'bg-muted' : selectable ? 'hover:bg-muted/50' : ''}`}
+                  onClick={() => pickNote(n)}
+                  className={`flex cursor-pointer gap-3 px-4 py-3 ${active ? 'bg-muted' : 'hover:bg-muted/50'}`}
                 >
                   <NoteCheck done={n.is_done} onToggle={() => toggleDone(n)} label={n.is_done ? t('notes_mark_open') : t('notes_mark_done')} />
                   <div className="min-w-0 flex-1">
                     <p className={`whitespace-pre-wrap break-words text-sm ${n.is_done ? 'text-muted-foreground line-through' : ''}`}>{n.content}</p>
-                    <p className="mt-0.5 font-amount text-xs text-muted-foreground">{dayOf(n.created_at)}</p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-amount text-xs text-muted-foreground">{dayOf(n.created_at)}<DueBadge note={n} /></p>
                   </div>
                 </li>
               );

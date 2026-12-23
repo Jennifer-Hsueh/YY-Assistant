@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Wand2 } from 'lucide-react';
 import { Input } from './ui/input';
 import { useLanguage } from '../context/LanguageContext';
-import { SpeechRec, startSpeech } from '../lib/speech';
+import { SpeechRec, startSpeech, speechStatus } from '../lib/speech';
 
 // 一句話記帳(快速新增的「記一筆」上方)
 // 瀏覽器支援語音辨識(Chrome、Edge、Safari)時:按麥克風直接說,說完自動帶入下面的欄位
@@ -27,8 +27,8 @@ export default function VoiceEntry({ onParse }) {
 
   const start = () => {
     setMsg('');
-    if (!SpeechRec) {
-      // 沒有語音辨識:請使用者用鍵盤的麥克風
+    if (!SpeechRec || speechStatus.broken) {
+      // 沒有語音辨識,或這台裝置的網頁語音收不到聲音:請使用者用鍵盤的麥克風
       inputRef.current?.focus();
       setMsg(t('qa_voice_kb_hint'));
       return;
@@ -42,10 +42,11 @@ export default function VoiceEntry({ onParse }) {
         if (err === 'not-allowed' || err === 'service-not-allowed') setMsg(t('qa_voice_denied'));
         else if (err !== 'aborted' && err !== 'no-speech') setMsg(t('qa_voice_kb_hint'));
       },
-      onEnd: (finalText) => {
+      onEnd: (finalText, reason) => {
         recRef.current = null;
         setListening(false);
         if (finalText) apply(finalText);
+        else if (reason) setMsg(t(`qa_voice_err_${reason}`));
       },
     });
     recRef.current = rec;

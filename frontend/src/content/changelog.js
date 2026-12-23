@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-23', short: ['一句話助理、待辦期限', 'Quick assistant, to-do due dates'], detail: ['手機「＋」直接說一句話，自動分成記帳、行程或待辦，確認後才存，一句說多件事也行；待辦可設期限與提醒，逾期會標紅；點紀錄就能直接編輯，新增到一半切換分頁也會保留。', 'On phones, “+” now takes one sentence and sorts it into an expense, event or to-do for you to confirm (several at once works too). To-dos can have due dates and reminders, overdue ones show in red. Tap any record to edit it; half-filled forms are kept when you switch pages.'] },
   { date: '2026-12-14', short: ['暫停日語介面', 'Japanese paused'], detail: ['日語介面先暫停，語言選單只剩中文和 English；之前選日文的人會先顯示英文。', 'The Japanese interface is paused for now; the language menu shows Chinese and English. Anyone who chose Japanese will see English.'] },
   { date: '2026-12-12', short: ['小河狸從書桌旁邊走', 'Beaver walks around the desk'], detail: ['小河狸進出書桌會從書桌旁邊繞，不會再穿過書桌；寫字時筆更靠近桌面。', 'Beaver now goes around the side of the desk instead of through it, and the pen sits closer to the desk while writing.'] },
   { date: '2026-12-12', short: ['小河狸大小一致', 'Beaver stays one size'], detail: ['小河狸在房間裡走到哪裡都一樣大，走到書桌後面寫字也不會忽然變大或變小。', 'Beaver is now the same size everywhere in the room, including at the desk.'] },

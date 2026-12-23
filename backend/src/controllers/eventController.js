@@ -4,10 +4,7 @@ const F = require('../lib/friends');
 const C = require('../lib/calendars');
 const { sendPushToUser } = require('../services/fcmService');
 
-// 提醒選項(分鐘):null 不提醒、0 準時、10/30/60 分鐘前、1440 一天前;
-// 全天行程:-480 = 當天早上 8 點、960 = 前一天早上 8 點
-const REMIND_OPTIONS = [null, 0, 10, 30, 60, 1440, -480, 960];
-const validRemind = (v) => v === undefined || REMIND_OPTIONS.includes(v);
+const { validRemind } = require('../lib/remind'); // batch182:與待辦共用
 const MAX_INVITES = 30; // 一個行程最多邀請幾位(不含建立者)
 
 function fail(res, where, err, msg) {

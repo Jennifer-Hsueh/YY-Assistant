@@ -641,3 +641,10 @@ alter table yy_beaver add column if not exists scarves text[] not null default '
 -- batch177:小河狸的吊帶衣(5 個棉花糖買一件,買過的隨時換穿)
 alter table yy_beaver add column if not exists outfit text;
 alter table yy_beaver add column if not exists outfits text[] not null default '{}';
+
+-- batch182:待辦(墨箋絮語)加期限與提醒;沿用 yy_notes(已開 RLS,沒有開放前端)
+alter table yy_notes add column if not exists due_at timestamptz;
+alter table yy_notes add column if not exists due_all_day boolean not null default false;
+alter table yy_notes add column if not exists remind_before_minutes integer;
+alter table yy_notes add column if not exists reminder_sent_at timestamptz;
+create index if not exists yy_notes_remind_idx on yy_notes (due_at) where is_done = false and remind_before_minutes is not null and reminder_sent_at is null;

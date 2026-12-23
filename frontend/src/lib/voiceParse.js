@@ -352,3 +352,82 @@ export function parseEventSpoken(input, { now = new Date() } = {}) {
 export function parseNoteSpoken(input) {
   return String(input || '').trim().replace(/^(請|幫我)?(記得|记得|提醒我|記一下|记一下|待辦|待办)[：:，,\s]*/, '').slice(0, 2000);
 }
+
+// ── 一句話助理(batch182):先拆句、判斷是記帳／行程／待辦,再交給上面各自的解析 ──
+const TODO_CUE = /^(請|幫我)?(記得|记得|別忘了|别忘了|不要忘記|不要忘了|提醒我要|待辦|待办|要記得|todo|to do|remember to)/i;
+const EVENT_CUE = /開會|會議|会议|約會|约会|約了|聚餐|聚會|看診|門診|回診|看醫生|看牙|面試|上課|報到|活動|行程|生日|婚禮|拜訪|見面|碰面|會面|演講|研討會|meeting|appointment|interview|会議|予定/i;
+const MONEY_CUE = /花了|花|買了|買|付了|付|繳了|繳|收到|領到|領了|薪水|收入|支出|spent|paid|bought|income|salary/i;
+const REMIND_ONLY = /^(提前|前一天|前一晚|當天|.{0,6}(前|前面)提醒|提醒我?$|remind)/i;
+const CUR_RE = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?\\s*(萬|万|千|k|K)?\\s*${CUR})|((?:NT\\$?|\\$|¥)\\s*\\d)|(${CN_NUM}\\s*${CUR})`);
+const PAST_DAY = /大前天|前天|昨天|昨日|昨晚|上週|上周|上星期|上禮拜|yesterday|last\s/i;
+const FUTURE_DAY = /大後天|後天|后天|明天|明日|明早|明晚|下週|下周|下星期|下禮拜|tomorrow|next\s/i;
+const ANY_DAY = new RegExp(`今天|今晚|今日|${FUTURE_DAY.source}|${PAST_DAY.source}|(\\d{1,2}|${CN_NUM})\\s*月\\s*(\\d{1,2}|${CN_NUM})|(\\d{1,2}|${CN_NUM})\\s*(號|号)|(週|周|星期|禮拜)[一二三四五六日天]`, 'i');
+
+// 一段話的特徵
+function features(text) {
+  const t = String(text || '');
+  TIME_RE.lastIndex = 0;
+  const time = TIME_RE.test(t);
+  TIME_RE.lastIndex = 0;
+  const amt = findAmount(t);
+  return {
+    todo: TODO_CUE.test(t.trim()),
+    event: EVENT_CUE.test(t),
+    money: MONEY_CUE.test(t) || CATEGORY_WORDS.some(([, re]) => re.test(t)),
+    cur: CUR_RE.test(t),
+    amount: !!amt && !(time && !CUR_RE.test(t) && amt.value <= 24 && !/\d{3,}/.test(t)),
+    time,
+    day: ANY_DAY.test(t),
+    past: PAST_DAY.test(t),
+    future: FUTURE_DAY.test(t),
+  };
+}
+
+// 判斷種類:{ kind: 'tx'|'ev'|'note', sure: true/false }
+export function classifySpoken(text) {
+  const f = features(text);
+  if (f.todo) return { kind: 'note', sure: true };
+  const eventy = f.event || (f.time && !f.past);
+  if (eventy && f.amount && (f.cur || f.money)) return { kind: f.event ? 'ev' : 'tx', sure: false }; // 同時像行程又像記帳:追問
+  if (eventy) return { kind: 'ev', sure: true };
+  if (f.amount && (f.cur || f.money || f.past || /\D\s*\d/.test(text))) return { kind: 'tx', sure: true };
+  if (f.amount) return { kind: 'tx', sure: false };
+  if (f.day && f.future) return { kind: 'ev', sure: false };
+  return { kind: 'note', sure: false };
+}
+
+// 拆成幾件事:句號、分號、換行、「然後／還有／另外」一定拆;逗號只在後半段自己就是完整一件事時才拆
+export function splitSpoken(input) {
+  const text = String(input || '').trim();
+  if (!text) return [];
+  const strong = text.split(/[。；;\n]+|\s*(?:，|,)?\s*(?:然後|然后|還有|还有|另外|再來|接著|接着|以及|and then|also)\s*/i).map((s) => s.trim()).filter(Boolean);
+  const out = [];
+  for (const seg of strong) {
+    const parts = seg.split(/[，,、]\s*/).map((s) => s.trim()).filter(Boolean);
+    let cur = '';
+    for (const p of parts) {
+      if (!cur) { cur = p; continue; }
+      const f = features(p);
+      const standalone = !REMIND_ONLY.test(p) && (f.todo || (f.amount && (f.cur || f.money)) || (f.day && (f.time || f.event)));
+      const curF = features(cur);
+      const curDone = curF.todo || curF.amount || curF.time || curF.event || curF.day;
+      if (standalone && curDone) { out.push(cur); cur = p; } else cur = `${cur}，${p}`;
+    }
+    if (cur) out.push(cur);
+  }
+  return out.slice(0, 5);
+}
+
+// 待辦:去掉「記得」;有說日期或時間才當成期限
+export function parseTodoSpoken(input, { now = new Date() } = {}) {
+  const text = String(input || '').trim();
+  const out = { content: parseNoteSpoken(text), due_date: '', due_time: '', remind: 'none' };
+  const f = features(text);
+  if (!f.day && !f.time) return out;
+  const ev = parseEventSpoken(text.replace(TODO_CUE, ''), { now });
+  out.due_date = ev.date;
+  out.due_time = ev.time;
+  out.remind = ev.remind;
+  if (ev.title) out.content = ev.title;
+  return out;
+}

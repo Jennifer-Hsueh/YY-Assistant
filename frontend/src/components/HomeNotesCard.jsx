@@ -4,6 +4,10 @@ import { NotebookPen, ChevronRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { Card, CardContent } from './ui/card';
 import NoteCheck from './NoteCheck';
+import ListSkeleton from './ListSkeleton';
+import { DueBadge } from './TodoDue';
+import { sortTodos, dueStatus } from '../lib/todoDue';
+import { showToast } from '../lib/toast';
 
 const SHOW = 5;
 
@@ -17,7 +21,7 @@ export default function HomeNotesCard({ t, style }) {
   async function load() {
     try {
       const { notes } = await api.listNotes({ status: 'open' });
-      setNotes(notes);
+      setNotes(sortTodos(notes)); // batch182:逾期、快到期的排前面
     } catch (err) {
       console.error(err);
       setNotes([]);
@@ -50,8 +54,9 @@ export default function HomeNotesCard({ t, style }) {
     setBusy(true);
     try {
       const { note } = await api.createNote(draft);
-      setNotes((list) => [note, ...(list || [])]);
+      setNotes((list) => sortTodos([note, ...(list || [])]));
       setDraft('');
+      showToast(t('qa_note_saved'));
     } catch (err) {
       console.error(err);
     } finally {
@@ -66,11 +71,14 @@ export default function HomeNotesCard({ t, style }) {
           <NotebookPen className="h-4 w-4" />
           <span>{t('nav_notes')}</span>
           <span className="flex-1 text-xs font-normal text-muted-foreground">{t('notes_enter_hint')}</span>
+          {notes && notes.some((n) => dueStatus(n) === 'overdue') && (
+            <span className="rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-normal text-destructive">{t('todo_overdue')} {notes.filter((n) => dueStatus(n) === 'overdue').length}</span>
+          )}
           <ChevronRight className="h-4 w-4" />
         </Link>
 
         {notes === null ? (
-          <p className="text-xs text-muted-foreground">{t('loading')}</p>
+          <ListSkeleton rows={3} />
         ) : notes.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('notes_all_done')}</p>
         ) : (
@@ -80,7 +88,10 @@ export default function HomeNotesCard({ t, style }) {
               return (
                 <li key={n.id} className={`flex items-start gap-2.5 transition-opacity duration-300 ${gone ? 'opacity-30' : ''}`}>
                   <NoteCheck done={gone} disabled={gone} onToggle={() => tick(n)} label={t('notes_mark_done')} />
-                  <span className={`line-clamp-2 break-words text-sm ${gone ? 'line-through' : ''}`}>{n.content}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`line-clamp-2 break-words text-sm ${gone ? 'line-through' : ''}`}>{n.content}</span>
+                    {n.due_at && <DueBadge note={n} className="mt-0.5" />}
+                  </span>
                 </li>
               );
             })}

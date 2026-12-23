@@ -27,7 +27,8 @@ const SECTIONS = {
       '一眼看到今天的行程、本月累積消費、預算、紀念日、墨箋絮語和小紙條。',
       '名字後面的小圓圖示是「本日心情」，點一下就能選今天的心情；還沒選時會直接展開九種天氣。',
       '右下角「＋」可以快速記一筆、新增行程或寫一則待辦記事。',
-      '手機上按「＋」會先問要記帳、行事曆還是待辦記事，選好就直接用說的，例如「明天下午三點到五點跟小美喝咖啡，提前半小時提醒」，系統會把標題、日期、時間、提醒都填好，你確認或修改後再新增；不想說話就按「手動輸入」。',
+      '手機上按「＋」就是一句話助理：直接說一句話，例如「昨天午餐 120」或「明天下午三點開會」，系統會判斷是記帳、行程還是待辦，填好確認卡給你改；按「確認儲存」才會存。一句話說好幾件事（例如「記得買衛生紙然後午餐 150」）會拆成好幾張卡，可以一張一張存或按「全部儲存」。分不出是哪一種時，卡片會請你選。',
+      '語音沒成功時會說明原因（沒有麥克風權限、沒聽到說話、沒有網路等）。iPhone 的網頁語音如果收不到聲音，會改成用鍵盤上的麥克風說，再按「帶入」；不想說話可以按「打字」或「改用表單手動輸入」。',
       '電腦上記一筆也可以用說的：按麥克風說「昨天午餐 120 用現金」，金額、日期、分類、帳戶會自動帶入，確認後再按「新增紀錄」。App 內不能直接錄音時，用手機鍵盤上的麥克風說，再按「帶入」。',
       '方案快到期或有重要公告時，首頁上方會出現提醒。',
       '畫面左下角偶爾會冒出小河狸，提醒你好友生日、紀念日或新的小紙條。點一下就會消失，同一句話一天只出現一次。',
@@ -63,6 +64,8 @@ const SECTIONS = {
     { title: '墨箋絮語', items: [
       '隨手記下待辦事項，完成後打勾。首頁只顯示還沒完成的項目。',
       '在首頁的墨箋絮語卡片輸入文字後，按 Enter 就會新增。',
+      '新增或編輯時可以設定期限（只填日期＝當天，也可以加時間）和提醒。快到期顯示「今天到期」，過了顯示紅色「逾期」，首頁和列表都看得到；提醒時間到會推播通知（沿用行程通知的開關）。',
+      '點任何一筆就能直接編輯。',
     ] },
     { title: '共用行事曆', items: [
       '在行事曆頁上方的選單點「管理共用行事曆」，建立一本（例如：家庭），再邀請好友加入。成員都能看到、新增、修改和刪除裡面的行程，有變動會推播通知其他成員。',
@@ -162,7 +165,8 @@ const SECTIONS = {
       'See today’s events, this month’s spending, budgets, anniversaries, Ink Notes and little notes at a glance.',
       'The small circle after your name is your daily mood. Tap it to pick today’s mood; if you haven’t picked one yet, the nine weather icons open right away.',
       'Tap + at the bottom right to quickly add an entry, an event or a to-do.',
-      'On a phone, “+” first asks whether to add to your ledger, calendar or to-dos, then you just speak, e.g. “coffee with Amy tomorrow 3 to 5 pm, remind me 30 minutes before”. The title, date, time and reminder are filled in for you to check or edit before adding. Tap Type instead if you’d rather not speak.',
+      'On a phone, “+” is the quick assistant: just say one sentence, e.g. “lunch 120 yesterday” or “meeting tomorrow 3pm”. It works out whether it’s an expense, an event or a to-do and fills in a card you can edit; nothing is saved until you tap Save. Several things in one sentence become several cards; save them one by one or tap Save all. If it can’t tell which kind, the card asks you to pick.',
+      'If voice doesn’t work, the reason is shown (no microphone permission, nothing heard, no internet…). If web voice gets no sound on an iPhone, use the microphone on your keyboard instead and tap Fill in, or tap Type / Use the form instead.',
       'On a computer you can also speak an entry: tap the microphone and say “lunch 12 yesterday with cash”. The amount, date, category and account fill in; check them, then tap Add record. Where recording isn’t available (such as in the app), use your keyboard’s microphone and tap Fill in.',
       'Reminders appear at the top when your plan is about to end or there is an important announcement.',
       'A little beaver sometimes pops up at the bottom left to remind you of a friend’s birthday, an anniversary or a new little note. Tap it to close; each message appears once a day.',
@@ -197,6 +201,8 @@ const SECTIONS = {
     ] },
     { title: 'Ink Notes', items: [
       'Jot down to-dos and check them off when done. Home shows only what’s left.',
+      'When adding or editing you can set a due date (a day, or a day and time) and a reminder. “Due today” and a red “Overdue” show on Home and in the list; reminders arrive as push notifications (using the calendar notification setting).',
+      'Tap any item to edit it.',
       'On the Ink Notes card on Home, type and press Enter to add.',
     ] },
     { title: 'Shared calendars', items: [

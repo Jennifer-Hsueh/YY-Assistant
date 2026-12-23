@@ -300,6 +300,12 @@ async function importData(req, res) {
         is_done: n.is_done === true,
         done_at: n.is_done === true ? (n.done_at || new Date().toISOString()) : null,
         ...(n.created_at ? { created_at: n.created_at } : {}),
+        // batch182:待辦期限與提醒(舊備份沒有這些欄位就不帶)
+        ...(n.due_at && !Number.isNaN(new Date(n.due_at).getTime()) ? {
+          due_at: new Date(n.due_at).toISOString(),
+          due_all_day: n.due_all_day === true,
+          remind_before_minutes: Number.isInteger(n.remind_before_minutes) ? n.remind_before_minutes : null,
+        } : {}),
       })));
 
     return res.json({ status: 'ok', summary });

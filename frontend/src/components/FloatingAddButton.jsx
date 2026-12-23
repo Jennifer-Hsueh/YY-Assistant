@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { usePlan } from '../context/PlanContext';
 import { askUpgrade } from './PlanNotice';
-import { Plus, X, Check, Mic, Square, Wallet, CalendarDays, NotebookPen, Keyboard, Lock } from 'lucide-react';
+import { Plus, X, Mic, Square, Keyboard, Sparkles } from 'lucide-react';
 import { api } from '../lib/api';
 import { accountLabel } from '../lib/banks';
 import { useLanguage } from '../context/LanguageContext';
@@ -14,12 +14,17 @@ import AmountInput from './AmountInput';
 import NoteField from './NoteField';
 import { splitNote } from '../lib/annivIcons';
 import VoiceEntry from './VoiceEntry';
-import { parseSpoken, parseEventSpoken, parseNoteSpoken, rememberCategory } from '../lib/voiceParse';
+import { parseSpoken, rememberCategory, splitSpoken } from '../lib/voiceParse';
+import { AssistantCard, buildCard, cardReady } from './AssistantCards';
+import { todoDuePayload } from './TodoDue';
+import { showToast } from '../lib/toast';
 import { SpeechRec, startSpeech, speechStatus } from '../lib/speech';
 import { useIsDesktop } from '../lib/useIsDesktop';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { ymd } from '../lib/recurrence';
-import { REMIND_TIMED, REMIND_ALL_DAY, normalizeRemind, remindMinutes, endAtIso } from '../lib/eventRemind';
+import { useDraft } from '../lib/useDraft';
+import { remindMinutes, endAtIso } from '../lib/eventRemind';
+import RemindSelect from './RemindSelect';
 import { DateInput, TimeInput } from './WheelInputs';
 
 // 快速新增:任何頁面右下角的 +,可記一筆帳、新增行程或一筆待辦記事(存到墨箋絮語)
@@ -37,18 +42,20 @@ export default function FloatingAddButton() {
   // 依方案只顯示能用的分頁(待辦記事一律可用)
   const { can } = usePlan();
   const tabs = [can('ledger') && 'tx', can('calendar') && 'ev', 'note'].filter(Boolean);
-  const [tx, setTx] = useState(emptyTx);
-  const [ev, setEv] = useState(emptyEv);
-  const [noteText, setNoteText] = useState('');
+  // batch182:手動輸入的欄位存成草稿,切換分頁(記一筆/行程/待辦)或不小心關掉都還在,存好才清掉
+  const [tx, setTx, clearTx] = useDraft('qa_tx', emptyTx);
+  const [ev, setEv, clearEv] = useDraft('qa_ev', emptyEv);
+  const [noteDraft, setNoteDraft, clearNote] = useDraft('qa_note', { text: '' });
+  const noteText = noteDraft.text;
+  const setNoteText = (text) => setNoteDraft({ text });
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState('');
   const amountRef = useRef(null);
   const [voiceUsed, setVoiceUsed] = useState(false);
-  // 手機版(batch162):按 + 先選記帳/行事曆/待辦記事 → 直接用說的 → 帶入欄位讓使用者確認
-  const [picking, setPicking] = useState(false);
-  const [voice, setVoice] = useState(null); // { kind, text, listening, err }
+  // 手機版(batch182 一句話助理):按 + 直接說一句話 → 判斷是記帳/行程/待辦(可一次說好幾件)→ 確認卡,按確認才存
+  const [voice, setVoice] = useState(null); // { text, listening, err }
+  const [cards, setCards] = useState(null); // 確認卡;每次重新解析都整組換掉,不留上一次的結果
   const recRef = useRef(null);
   const kbInputRef = useRef(null);
   const dataRef = useRef({ accounts: [], categories: [] });
@@ -72,19 +79,13 @@ export default function FloatingAddButton() {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => recRef.current?.abort?.(), []);
 
-  // 選了要記什麼:在點擊的當下開始聽(iPhone 規定要在點擊時開始)
-  function choose(kind) {
-    setPicking(false);
-    setTab(kind);
-    loadData();
-    listen(kind);
-  }
-  function listen(kind, force = false) {
+  // 在點擊的當下開始聽(iPhone 規定要在點擊時開始)
+  function listen(force = false) {
     recRef.current?.abort?.();
-    // 沒有網頁語音辨識(iPhone、App 內),或這個頁面的語音壞了:改用鍵盤上的麥克風
+    // 沒有網頁語音辨識(App 內),或這台裝置的網頁語音收不到聲音(iOS WebKit 毛病):改用鍵盤上的麥克風
     // 在點擊的當下就把輸入框畫出來並 focus,iPhone 才會跳出鍵盤
     if (!SpeechRec || (speechStatus.broken && !force)) {
-      flushSync(() => setVoice({ kind, text: '', listening: false, err: SpeechRec ? 'kb' : 'none' }));
+      flushSync(() => setVoice({ text: '', listening: false, err: SpeechRec ? 'kb' : 'none' }));
       kbInputRef.current?.focus();
       return;
     }
@@ -92,60 +93,95 @@ export default function FloatingAddButton() {
     const rec = startSpeech({
       language,
       onText: (text) => setVoice((v) => (v ? { ...v, text } : v)),
-      onError: (err) => setVoice((v) => (v ? { ...v, listening: false, err: err === 'not-allowed' || err === 'service-not-allowed' ? 'denied' : err === 'no-speech' ? 'nospeech' : 'other' } : v)),
-      onEnd: (finalText) => {
+      onEnd: (finalText, reason) => {
         recRef.current = null;
         if (finalText) {
           setVoice((v) => (v ? { ...v, listening: false } : v));
-          applyVoice(kind, finalText);
+          analyze(finalText);
         } else {
-          setVoice((v) => (v ? { ...v, listening: false, err: speechStatus.broken ? 'kb' : v.err } : v));
+          // 失敗原因分開顯示;收不到聲音就改成鍵盤麥克風
+          setVoice((v) => (v ? { ...v, listening: false, err: reason === 'blocked' ? 'kb' : reason } : v));
         }
       },
     });
     recRef.current = rec;
-    setVoice({ kind, text: '', listening: !!rec, err: rec ? null : 'none' });
+    setVoice({ text: '', listening: !!rec, err: rec ? null : 'other' });
   }
-  async function applyVoice(kind, said) {
-    if (!said.trim()) return;
-    if (kind === 'tx') {
-      await loadData();
-      const { accounts: a, categories: c } = dataRef.current;
-      const p = parseSpoken(said, { categories: c, accounts: a });
-      setTx({ ...emptyTx(), type: p.type, amount: p.amount, date: p.date, category: p.category, account_id: p.account_id, note: p.note });
-    } else if (kind === 'ev') {
-      const p = parseEventSpoken(said);
-      setEv({ ...emptyEv(), title: p.title, date: p.date, time: p.time, end_time: p.end_time, remind: p.remind });
-    } else {
-      setNoteText(parseNoteSpoken(said));
-    }
+  async function analyze(said) {
+    const text = String(said || '').trim();
+    if (!text) return;
+    recRef.current?.abort?.();
+    await loadData();
+    const parts = splitSpoken(text);
+    setCards((parts.length ? parts : [text]).map((p) => buildCard(p, dataRef.current)));
+    setVoice(null);
+  }
+  function startAssistant() {
+    setCards(null);
+    loadData();
+    listen();
+  }
+  function typeInstead(kind) {
     recRef.current?.abort?.();
     setVoice(null);
-    setVoiceUsed(true);
-    setTab(kind);
-    setOpen(true);
-  }
-  function typeInstead() {
-    recRef.current?.abort?.();
-    const kind = voice?.kind || tab;
-    setVoice(null);
-    setTab(kind);
+    setCards(null);
+    setTab(kind && tabs.includes(kind) ? kind : tabs[0]);
     setOpen(true);
   }
 
   function close() {
     setOpen(false);
-    setTx(emptyTx());
     setVoiceUsed(false);
-    setEv(emptyEv());
-    setNoteText('');
   }
 
-  function done(msg) {
+  function done(msg, clear) {
     window.dispatchEvent(new Event('yy:data-changed'));
+    clear?.();
     close();
-    setToast(msg);
-    setTimeout(() => setToast(''), 1800);
+    showToast(msg);
+  }
+
+  // ── 確認卡 ──
+  const updateCard = (id, patch) => setCards((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  const removeCard = (id) => setCards((list) => {
+    const next = list.filter((c) => c.id !== id);
+    return next.length ? next : null;
+  });
+  async function saveCard(card) {
+    const d = card.data;
+    if (card.kind === 'tx') {
+      await api.createTransaction({ type: d.type, amount: Number(d.amount), account_id: d.account_id || null, category: d.category || null, note: d.note || null,
+        occurred_at: new Date(`${d.date}T12:00:00`).toISOString() });
+      rememberCategory(splitNote(d.note).text, d.category);
+      return t('qa_tx_saved');
+    }
+    if (card.kind === 'ev') {
+      await api.createEvent({ title: d.title.trim(), start_at: new Date(`${d.date}T${d.time || '00:00'}:00`).toISOString(), end_at: endAtIso(d),
+        note: d.note?.trim() || null, remind_before_minutes: remindMinutes(d.remind, !!d.time), color: '#9CA3AF' });
+      return t('qa_ev_saved');
+    }
+    await api.createNote(d.content.trim(), todoDuePayload(d));
+    return t('qa_note_saved');
+  }
+  async function confirmCards(list) {
+    const ready = list.filter((c) => cardReady(c) && tabs.includes(c.kind));
+    if (!ready.length) return;
+    setSaving(true);
+    let last = '';
+    const okIds = [];
+    for (const c of ready) {
+      try { last = await saveCard(c); okIds.push(c.id); } catch (err) {
+        if (err.code !== 'NEGATIVE_BALANCE') { console.error(err); showToast(t('qa_card_failed'), 'error'); }
+      }
+    }
+    setSaving(false);
+    if (!okIds.length) return;
+    window.dispatchEvent(new Event('yy:data-changed'));
+    showToast(okIds.length > 1 ? t('qa_cards_saved').replace('{n}', okIds.length) : last);
+    setCards((cur) => {
+      const next = (cur || []).filter((c) => !okIds.includes(c.id));
+      return next.length ? next : null;
+    });
   }
 
   async function saveTx(e) {
@@ -162,7 +198,7 @@ export default function FloatingAddButton() {
         occurred_at: new Date(`${tx.date}T12:00:00`).toISOString(),
       });
       if (voiceUsed) rememberCategory(splitNote(tx.note).text, tx.category); // 下次說同一個詞,直接帶這個分類
-      done(t('qa_tx_saved'));
+      done(t('qa_tx_saved'), clearTx);
     } catch (err) {
       if (err.code !== 'NEGATIVE_BALANCE') console.error(err); // 會變負數時由提醒視窗說明
     } finally {
@@ -184,7 +220,7 @@ export default function FloatingAddButton() {
         remind_before_minutes: remindMinutes(ev.remind, !!ev.time),
         color: '#9CA3AF',
       });
-      done(t('qa_ev_saved'));
+      done(t('qa_ev_saved'), clearEv);
     } catch (err) {
       console.error(err);
     } finally {
@@ -198,7 +234,7 @@ export default function FloatingAddButton() {
     setSaving(true);
     try {
       await api.createNote(noteText);
-      done(t('qa_note_saved'));
+      done(t('qa_note_saved'), clearNote);
     } catch (err) {
       console.error(err);
     } finally {
@@ -218,83 +254,82 @@ export default function FloatingAddButton() {
         onClick={() => {
           if (!tabs.includes(tab)) setTab(tabs[0]);
           if (isDesktop) setOpen(true);
-          else { setPicking(true); loadData(); }
+          else startAssistant();
         }}
         className={`fixed right-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-40 ${pathname === '/' ? 'flex' : 'hidden'} h-12 w-12 items-center justify-center rounded-full bg-foreground text-background shadow-lg transition-transform active:scale-95 md:right-8 md:bottom-8 md:h-14 md:w-14`}
       >
         <Plus className="h-6 w-6" />
       </button>
 
-      {toast && (
-        <div className="fixed left-1/2 top-6 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm text-background shadow-lg">
-          <Check className="h-4 w-4" />{toast}
-        </div>
-      )}
-
-      {picking && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setPicking(false)}>
-          <div className="w-full max-w-md rounded-t-2xl bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <p className="font-medium">{t('qa_pick_title')}</p>
-              <button type="button" aria-label="close" onClick={() => setPicking(false)} className="rounded-md p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[['tx', Wallet, 'qa_pick_tx', 'ledger', 'var(--module-transactions)'], ['ev', CalendarDays, 'qa_pick_ev', 'calendar', 'var(--module-calendar)'], ['note', NotebookPen, 'qa_tab_note', null, 'var(--module-notes)']].map(([k, Icon, label, feat, color]) => {
-                const ok = tabs.includes(k);
-                return (
-                  <button key={k} type="button" onClick={() => (ok ? choose(k) : askUpgrade(feat))}
-                    className="relative flex flex-col items-center gap-2 rounded-xl border border-border bg-background py-4 text-sm active:scale-[.97]">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}><Icon className="h-5 w-5" /></span>
-                    {t(label)}
-                    {ok ? <Mic className="absolute right-2 top-2 h-3.5 w-3.5 text-muted-foreground" /> : <Lock className="absolute right-2 top-2 h-3.5 w-3.5 text-muted-foreground" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {voice && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => { recRef.current?.abort?.(); setVoice(null); }}>
           <div className="w-full max-w-md rounded-t-2xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-1 flex items-center justify-between">
-              <p className="font-medium">{t(voice.kind === 'tx' ? 'qa_pick_tx' : voice.kind === 'ev' ? 'qa_pick_ev' : 'qa_tab_note')}</p>
+              <p className="flex items-center gap-1.5 font-medium"><Sparkles className="h-4 w-4 text-primary" />{t('qa_assist_title')}</p>
               <button type="button" aria-label="close" onClick={() => { recRef.current?.abort?.(); setVoice(null); }} className="rounded-md p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
             </div>
             {voice.err === 'none' || voice.err === 'kb' ? (
               <>
-                {/* 沒有語音辨識(例如 App 內),或這個頁面的語音壞了:用鍵盤上的麥克風 */}
-                <p className="mb-2 text-xs text-muted-foreground">{t(voice.err === 'kb' ? 'qa_voice_kb_broken' : 'qa_voice_kb_hint')}</p>
-                <form onSubmit={(e) => { e.preventDefault(); applyVoice(voice.kind, voice.text); }} className="flex gap-2">
-                  <Input ref={kbInputRef} autoFocus value={voice.text} onChange={(e) => setVoice({ ...voice, text: e.target.value })} placeholder={t(`qa_voice_ex_${voice.kind}`)} className="min-w-0 flex-1" enterKeyHint="done" />
+                {/* 沒有語音辨識(App 內),或網頁語音收不到聲音:用鍵盤上的麥克風 */}
+                <p className="mb-2 text-xs text-muted-foreground">{t(voice.err === 'kb' ? 'qa_voice_err_blocked' : 'qa_voice_kb_hint')}</p>
+                <form onSubmit={(e) => { e.preventDefault(); analyze(voice.text); }} className="flex gap-2">
+                  <Input ref={kbInputRef} autoFocus value={voice.text} onChange={(e) => setVoice({ ...voice, text: e.target.value })} placeholder={t('qa_assist_ex')} className="min-w-0 flex-1" enterKeyHint="done" />
                   <Button type="submit" disabled={!voice.text.trim()}>{t('qa_voice_fill')}</Button>
                 </form>
                 {voice.err === 'kb' && (
-                  <div className="mt-3 flex items-center justify-between">
-                    <button type="button" onClick={() => listen(voice.kind, true)} className="flex items-center gap-1 text-xs text-primary">
-                      <Mic className="h-3.5 w-3.5" />{t('qa_voice_retry')}
-                    </button>
-                  </div>
+                  <button type="button" onClick={() => listen(true)} className="mt-3 flex items-center gap-1 text-xs text-primary"><Mic className="h-3.5 w-3.5" />{t('qa_voice_retry')}</button>
                 )}
               </>
             ) : (
               <div className="flex flex-col items-center gap-3 pt-2">
-                <button type="button" onClick={() => (voice.listening ? recRef.current?.stop?.() : listen(voice.kind))}
+                <button type="button" onClick={() => (voice.listening ? recRef.current?.stop?.() : listen())}
                   aria-label={voice.listening ? t('qa_voice_stop') : t('qa_voice_again')}
                   className={`flex h-20 w-20 items-center justify-center rounded-full text-primary-foreground shadow-lg transition-transform active:scale-95 ${voice.listening ? 'qa-mic-on bg-destructive' : 'bg-primary'}`}>
                   {voice.listening ? <Square className="h-7 w-7" /> : <Mic className="h-8 w-8" />}
                 </button>
-                <p className="min-h-12 w-full break-words text-center text-lg leading-snug">
-                  {voice.text || <span className="text-sm text-muted-foreground">{voice.listening ? t('qa_voice_say') : voice.err === 'denied' ? t('qa_voice_denied') : voice.err ? t('qa_voice_none') : t('qa_voice_tap')}</span>}
+                <p className="min-h-12 w-full break-words text-center text-lg leading-snug" aria-live="polite">
+                  {voice.text || <span className={`text-sm ${voice.err ? 'text-destructive' : 'text-muted-foreground'}`}>{voice.listening ? t('qa_assist_say') : voice.err ? t(`qa_voice_err_${voice.err}`) : t('qa_voice_tap')}</span>}
                 </p>
-                <p className="text-xs text-muted-foreground">{t('qa_voice_eg')}{t(`qa_voice_ex_${voice.kind}`)}</p>
+                <p className="text-center text-xs text-muted-foreground">{t('qa_voice_eg')}{t('qa_assist_ex')}</p>
                 <div className="flex w-full gap-2">
-                  <Button type="button" variant="outline" className="flex-1" onClick={typeInstead}><Keyboard className="mr-1.5 h-4 w-4" />{t('qa_voice_type')}</Button>
-                  {!voice.listening && voice.text && <Button type="button" className="flex-1" onClick={() => applyVoice(voice.kind, voice.text)}>{t('qa_voice_fill')}</Button>}
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => flushSync(() => setVoice({ text: voice.text, listening: false, err: 'none' })) || recRef.current?.abort?.() || kbInputRef.current?.focus()}>
+                    <Keyboard className="mr-1.5 h-4 w-4" />{t('qa_assist_type')}
+                  </Button>
+                  {!voice.listening && voice.text && <Button type="button" className="flex-1" onClick={() => analyze(voice.text)}>{t('qa_voice_fill')}</Button>}
                 </div>
+                <button type="button" onClick={() => typeInstead()} className="text-xs text-muted-foreground underline">{t('qa_assist_manual')}</button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {cards && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setCards(null)}>
+          <div className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-2xl bg-card shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 pt-4">
+              <p className="font-medium">{cards.length > 1 ? t('qa_cards_title_n').replace('{n}', cards.length) : t('qa_cards_title')}</p>
+              <button type="button" aria-label="close" onClick={() => setCards(null)} className="rounded-md p-2 text-muted-foreground hover:bg-muted"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="px-4 pb-2 text-xs text-muted-foreground">{t('qa_cards_hint')}</p>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-2">
+              {cards.map((c) => (
+                <AssistantCard key={c.id} card={c} allowed={tabs} accounts={accounts} categories={categories} saving={saving}
+                  onKind={(k) => updateCard(c.id, buildCard(c.text, dataRef.current, k))}
+                  onChange={(data) => updateCard(c.id, { data })}
+                  onSave={() => confirmCards([c])}
+                  onRemove={() => removeCard(c.id)}
+                  onUpgrade={() => askUpgrade(c.kind === 'tx' ? 'ledger' : 'calendar')} />
+              ))}
+            </div>
+            <div className="flex gap-2 border-t border-border px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => { setCards(null); listen(); }}><Mic className="mr-1.5 h-4 w-4" />{t('qa_cards_again')}</Button>
+              {cards.length > 1 && (
+                <Button type="button" className="flex-1" disabled={saving || !cards.some((c) => cardReady(c) && tabs.includes(c.kind))} onClick={() => confirmCards(cards)}>
+                  {t('qa_cards_save_all')}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -378,14 +413,7 @@ export default function FloatingAddButton() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="shrink-0 text-xs text-muted-foreground">🔔 {t('cal_remind')}</span>
-                  <Select value={normalizeRemind(ev.remind, !!ev.time)} onValueChange={(v) => setEv({ ...ev, remind: v })}>
-                    <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {(ev.time ? REMIND_TIMED : REMIND_ALL_DAY).map((v) => (
-                        <SelectItem key={v} value={v}>{t(`cal_remind_${v.replace('-', 'm')}`)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <RemindSelect value={ev.remind} hasTime={!!ev.time} onChange={(v) => setEv({ ...ev, remind: v })} />
                 </div>
                 <textarea
                   placeholder={t('qa_ev_content')}

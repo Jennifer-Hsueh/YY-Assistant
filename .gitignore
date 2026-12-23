@@ -2,3 +2,11 @@
 
 # 上傳金鑰絕對不要進 repo(放在自己電腦與備份處,GitHub Actions 用 Secrets)
 *.jks
+
+# 資安(batch182):環境變數與各種金鑰檔都不進 repo
+.env
+.env.local
+**/google-services.json
+**/GoogleService-Info.plist
+*.p12
+*.pem

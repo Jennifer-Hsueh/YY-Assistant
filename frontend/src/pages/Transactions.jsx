@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import ListSkeleton from '../components/ListSkeleton';
+import { showToast } from '../lib/toast';
+import { readDraft, writeDraft, dropDraft } from '../lib/useDraft';
 import { usePlan } from '../context/PlanContext';
 import { accountLabel } from '../lib/banks';
 import { askUpgrade } from '../components/PlanNotice';
@@ -58,7 +61,8 @@ export default function Transactions() {
   const [accounts, setAccounts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState(emptyForm);
+  // batch182:新增的草稿切換分頁後還在(編輯不存草稿)
+  const [form, setForm] = useState(() => readDraft('tx_add', emptyForm));
 
   // 桌機版預設「新增」;手機版一進來不選任何功能,直接顯示帳務資料
   const [actionMode, setActionMode] = useState(() => (window.matchMedia(DESKTOP_QUERY).matches ? 'add' : null));
@@ -71,6 +75,7 @@ export default function Transactions() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [month, setMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [activeId, setActiveId] = useState(null);
+  useEffect(() => { if (actionMode === 'add' && !activeId) writeDraft('tx_add', form); }, [form, actionMode, activeId]);
 
   const [transfer, setTransfer] = useState(emptyTransfer);
   const [transferError, setTransferError] = useState('');
@@ -162,9 +167,18 @@ export default function Transactions() {
     setConfirmDelete(false);
     setChecked([]);
     setBulkConfirm(false);
-    setForm(emptyForm);
+    setForm(newMode === 'add' ? readDraft('tx_add', emptyForm) : emptyForm);
     setTransfer(emptyTransfer());
     setTransferError('');
+  }
+
+  // batch182:不在編輯模式時點一筆,直接打開這筆的編輯
+  function openEdit(tx) {
+    if (actionMode !== 'edit') { setActionMode('edit'); }
+    setEditSub('modify');
+    setPanel('list');
+    pickTransaction(tx);
+    if (!isDesktop) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function pickTransaction(t) {
@@ -183,7 +197,7 @@ export default function Transactions() {
   // 新增後留在新增(方便連續記帳);編輯/刪除後,桌機版回到新增、手機版回到只看帳務資料
   function resetAfterAction() {
     const next = actionMode === 'add' || isDesktop ? 'add' : null;
-    setForm(emptyForm);
+    setForm(next === 'add' && actionMode !== 'add' ? readDraft('tx_add', emptyForm) : emptyForm);
     setActionMode(next);
     setEditSub(null);
     setActiveId(null);
@@ -203,12 +217,15 @@ export default function Transactions() {
       occurred_at: occurredAtIso,
     };
 
+    const editing = actionMode === 'edit' && activeId;
     try {
-      if (actionMode === 'edit' && activeId) {
+      if (editing) {
         await api.updateTransaction(activeId, payload);
       } else {
         await api.createTransaction(payload);
+        dropDraft('tx_add');
       }
+      showToast(editing ? t('saved_ok') : t('qa_tx_saved'));
     } catch (err) {
       // 會變成負數:提醒視窗已跳出,表單保留讓使用者修改
       if (err.code === 'NEGATIVE_BALANCE') return;
@@ -244,6 +261,7 @@ export default function Transactions() {
 
   async function handleConfirmDelete() {
     await api.deleteTransaction(activeId);
+    showToast(t('deleted_ok'));
     resetAfterAction();
     load();
   }
@@ -273,6 +291,7 @@ export default function Transactions() {
         occurred_at: transfer.date && transfer.date !== todayLocal() ? new Date(`${transfer.date}T12:00:00`).toISOString() : undefined,
       });
       setTransfer(emptyTransfer());
+      showToast(t('saved_ok'));
       load();
     } catch (err) {
       if (err.code === 'NEGATIVE_BALANCE') return; // 提醒視窗已跳出
@@ -340,12 +359,13 @@ export default function Transactions() {
   function renderTxRow(tx) {
     const canCheck = actionMode === 'edit' && editSub === 'delete' && ledger?.can_write !== false;
     const selectable = (actionMode === 'edit' && editSub === 'modify') || canCheck;
+    const canTapEdit = !selectable && canLedger && ledger?.can_write !== false && tx.type !== 'transfer';
     const isActive = activeId === tx.id;
     return (
       <div
         key={tx.id}
-        onClick={canCheck ? () => toggleChecked(tx.id) : selectable ? () => pickTransaction(tx) : undefined}
-        className={`flex items-center justify-between px-4 py-2 text-sm ${selectable ? 'cursor-pointer' : ''} ${isActive ? 'bg-muted' : selectable ? 'hover:bg-muted/50' : ''}`}
+        onClick={canCheck ? () => toggleChecked(tx.id) : selectable ? () => pickTransaction(tx) : canTapEdit ? () => openEdit(tx) : undefined}
+        className={`flex items-center justify-between px-4 py-2 text-sm ${selectable || canTapEdit ? 'cursor-pointer' : ''} ${isActive ? 'bg-muted' : selectable || canTapEdit ? 'hover:bg-muted/50' : ''}`}
       >
         {canCheck && (
           <input
@@ -609,7 +629,7 @@ export default function Transactions() {
           <Categories scope="ledger" embedded onChanged={reloadCategories} />
         </div>
       ) : loading ? (
-        <p className="text-sm text-muted-foreground">{t('loading')}</p>
+        <Card><div className="p-4"><ListSkeleton rows={6} /></div></Card>
       ) : view === 'list' || panel === 'search' ? (
         <div className="space-y-4">
           {panel === 'search' && !isDesktop && searchBlock}

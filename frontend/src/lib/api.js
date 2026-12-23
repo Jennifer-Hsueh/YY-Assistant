@@ -185,7 +185,7 @@ getExchangeRate: (from, to) => request(`/exchange-rate?from=${from}&to=${to}`),
   beaverOutfit: (outfit) => request('/beaver/outfit', { method: 'POST', body: { outfit } }),
   clearWebs: () => request('/beaver/webs/clear', { method: 'POST' }),
   listNotes: (params = {}) => request(`/notes?${new URLSearchParams(params).toString()}`),
-  createNote: (content) => request('/notes', { method: 'POST', body: { content } }),
+  createNote: (content, extra = {}) => request('/notes', { method: 'POST', body: { content, ...extra } }), // batch182:extra = 期限、提醒
   updateNote: (id, payload) => request(`/notes/${id}`, { method: 'PUT', body: payload }),
   deleteNote: (id) => request(`/notes/${id}`, { method: 'DELETE' }),
   listPosts: (params = {}) => request(`/community/posts?${new URLSearchParams(params).toString()}`),
