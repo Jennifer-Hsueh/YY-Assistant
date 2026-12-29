@@ -2,10 +2,12 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { beaverSrc, savedScarf, savedOutfit } from '../lib/scarf';
 
-// 小河狸偶爾從頁面底部跑過去(拿咖啡散步、跑步,跑步時可能跌倒)
-// 圖檔:public/beaver/run-01~02、fall-01~02、coffee-01~02、stand-01(256×256,朝右,腳底在 90%)
+// 小河狸偶爾從頁面底部快走過去,途中可能跌倒
+// batch186:原本的跑步/拿咖啡各只有 2 張、同一隻腳在前,腳不會交叉;改用房間的 4 張走路圖(左右腳輪流)
+// 圖檔:public/beaver/walk-01~04(512)、fall-01~02、stand-01(256);都朝右,腳底在 90%
 const IMG = (n) => beaverSrc(n, savedScarf(), savedOutfit()); // batch177:也穿同一件衣服 // batch172:跟家裡的小河狸戴同一條圍巾
-const FRAMES = ['run-01', 'run-02', 'fall-01', 'fall-02', 'coffee-01', 'coffee-02', 'stand-01'];
+const WALK = ['walk-01', 'walk-02', 'walk-03', 'walk-04'];
+const FRAMES = [...WALK, 'fall-01', 'fall-02', 'stand-01'];
 const CHANCE = 1 / 3; // 每次進頁面跑一次的機率
 const COOLDOWN = 60 * 1000; // 兩次之間至少隔 1 分鐘
 const SKIP = ['/room']; // 小河狸的家本來就有小河狸
@@ -42,12 +44,11 @@ export default function RunningBeaver() {
 
       const size = img.offsetHeight || 72;
       const width = box.clientWidth;
-      const coffee = Math.random() < 0.3;
-      const speed = coffee ? 70 : 210; // px/秒
-      const step = coffee ? 380 : 130; // 換腳的間隔(毫秒)
-      const walk = coffee ? ['coffee-01', 'coffee-02'] : ['run-01', 'run-02'];
+      const speed = 140; // px/秒
+      const step = 150; // 換一張圖的間隔(毫秒)
+      const walk = WALK;
       const toLeft = Math.random() < 0.5;
-      const fallAt = !coffee && Math.random() < 0.5 ? rand(0.25, 0.7) * width : null;
+      const fallAt = Math.random() < 0.5 ? rand(0.25, 0.7) * width : null;
       // 跌倒:往前絆一下 → 趴著 → 站起來 → 繼續跑
       const FALL = [['fall-01', 260, 0.6], ['fall-02', 1400, 0], ['stand-01', 450, 0]];
 
@@ -89,7 +90,7 @@ export default function RunningBeaver() {
         } else {
           x += speed * dt;
           if (now - frameAt >= step) {
-            frame = 1 - frame;
+            frame = (frame + 1) % walk.length;
             frameAt = now;
           }
           show(walk[frame]);

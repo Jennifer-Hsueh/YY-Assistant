@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2026-12-29', short: ['跑過去時腳會交替', 'Legs alternate when passing by'], detail: ['從頁面底部經過的小河狸改成快走，左右腳會輪流往前；拿咖啡散步先拿掉。', 'Beaver now strides along the bottom of the page with legs taking turns; the coffee stroll is gone for now.'] },
   { date: '2026-12-29', short: ['吊帶衣圖更精緻', 'Overall poses touched up'], detail: ['補上工具吊帶衣伸懶腰的動作，並修正幾張圖：滑板鞋寫字不會穿鞋、棒棒糖開心時有吊帶、剛睡醒時眼睛半開、台灣衣服經過時的口袋圖案。', 'Added the missing stretch pose for the tools overalls, and touched up a few others: no shoes while writing in sneaker overalls, straps on the lollipop joy poses, half-open eyes on waking, and the Taiwan pocket patch.'] },
   { date: '2026-12-29', short: ['信用卡帳單、全部動作穿衣服', 'Credit card bills, outfits everywhere'], detail: ['帳戶可以設成信用卡：填結算日和繳款截止日，自動算出本期帳單、未出帳金額和繳款倒數，轉帳繳款後顯示已繳清，也能在截止前提醒。小河狸睡覺、吃東西、開心、跳舞、打掃、蓋房子等所有動作都會穿著你選的吊帶衣。', 'Accounts can now be credit cards: set the statement and due days to see the current bill, unbilled spending and days left. Transfers count as payments, it shows “Paid in full”, and you can get a reminder before the due day. Beaver now wears your chosen overalls in every pose—sleeping, eating, dancing, sweeping, building and more.'] },
   { date: '2026-12-27', short: ['寫字的手放低了', 'Lower writing paws'], detail: ['小河狸在書桌寫字時，拿筆的手放低了，筆會碰到桌上的筆記本。', 'When Beaver writes at the desk, its paws and pen now rest on the notebook.'] },
