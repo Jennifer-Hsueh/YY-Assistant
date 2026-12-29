@@ -648,3 +648,9 @@ alter table yy_notes add column if not exists due_all_day boolean not null defau
 alter table yy_notes add column if not exists remind_before_minutes integer;
 alter table yy_notes add column if not exists reminder_sent_at timestamptz;
 create index if not exists yy_notes_remind_idx on yy_notes (due_at) where is_done = false and remind_before_minutes is not null and reminder_sent_at is null;
+
+-- batch184:信用卡帳戶(結算日、繳款截止日、截止前幾天提醒);沿用 yy_accounts(已開 RLS,沒有開放前端)
+alter table yy_accounts add column if not exists kind text not null default 'normal' check (kind in ('normal', 'credit'));
+alter table yy_accounts add column if not exists statement_day smallint check (statement_day between 1 and 31);
+alter table yy_accounts add column if not exists due_day smallint check (due_day between 1 and 31);
+alter table yy_accounts add column if not exists remind_days smallint check (remind_days between 0 and 15);

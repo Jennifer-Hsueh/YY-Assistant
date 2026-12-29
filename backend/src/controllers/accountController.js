@@ -5,6 +5,31 @@ const isHexColor = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 // 銀行名稱:選填,自由輸入(前端提供常見銀行與自己用過的名稱當建議),最多 40 字
 const cleanBank = (v) => { const s = String(v ?? '').trim().slice(0, 40); return s || null; };
 
+// batch184:信用卡帳戶的結算日、繳款截止日(1~31)、截止前幾天提醒(0~15,不填 = 不提醒)
+const dayOrNull = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+function creditFields(body, partial) {
+  const out = {};
+  if (body.kind !== undefined) {
+    if (!['normal', 'credit'].includes(body.kind)) return { error: 'Invalid kind' };
+    out.kind = body.kind;
+  }
+  for (const k of ['statement_day', 'due_day']) {
+    if (body[k] === undefined) continue;
+    const v = dayOrNull(body[k]);
+    if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 31)) return { error: '結算日、繳款截止日要填 1~31' };
+    out[k] = v;
+  }
+  if (body.remind_days !== undefined) {
+    const v = dayOrNull(body.remind_days);
+    if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= 15)) return { error: '提醒天數要填 0~15' };
+    out.remind_days = v;
+  }
+  if (!partial && out.kind === 'credit' && (out.statement_day == null || out.due_day == null)) {
+    return { error: '信用卡要填每月結算日和繳款截止日' };
+  }
+  return { fields: out };
+}
+
 async function listAccounts(req, res) {
   try {
     const base = () => supabase.from('yy_accounts').select('*').eq('ledger_id', req.ledger.id);
@@ -34,8 +59,11 @@ async function createAccount(req, res) {
       return res.status(400).json({ error: '期初餘額不能是負數（信用卡等帳戶請勾選「允許負數」）', code: 'NEGATIVE_BALANCE' });
     }
 
+    const cc = creditFields(req.body, false);
+    if (cc.error) return res.status(400).json({ error: cc.error });
     const row = { user_id: req.user.id, ledger_id: req.ledger.id, name, balance: balance || 0, currency: currency || 'TWD', color: color || null, bank: cleanBank(bank) };
     if (allowNegative) row.allow_negative = true; // 沒勾就不送這個欄位(SQL 還沒跑時也能新增帳戶)
+    if (cc.fields.kind === 'credit') Object.assign(row, cc.fields); // 一般帳戶不送信用卡欄位(SQL 還沒跑時也能新增)
     const { data, error } = await supabase
       .from('yy_accounts')
       .insert(row)
@@ -64,8 +92,13 @@ async function updateAccount(req, res) {
     if (!existing || existing.ledger_id !== req.ledger.id) {
       return res.status(404).json({ error: 'Account not found' });
     }
+    const cc = creditFields(req.body, true);
+    if (cc.error) return res.status(400).json({ error: cc.error });
+    if (cc.fields.kind === 'credit' && (req.body.statement_day == null || req.body.due_day == null)) {
+      return res.status(400).json({ error: '信用卡要填每月結算日和繳款截止日' });
+    }
 
-    const updates = {};
+    const updates = { ...cc.fields };
     if (name !== undefined) updates.name = name;
     if (balance !== undefined) updates.balance = balance;
     if (currency !== undefined) updates.currency = currency;

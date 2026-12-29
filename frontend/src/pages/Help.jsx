@@ -35,6 +35,7 @@ const SECTIONS = {
     ] },
     { title: '記帳', items: [
       '建議先到「帳戶管理」建立現金、銀行、信用卡等帳戶，並填入目前金額。帳戶可以填銀行名稱（可從清單選或自己輸入），手機版可依銀行查看各帳戶餘額。',
+      '信用卡：新增或編輯帳戶時選「信用卡」，填每月結算日和繳款截止日。帳戶列表會顯示本期帳單和繳款倒數，點一下可看本期帳單、未出帳金額和每期明細。從其他帳戶轉帳到這張卡就算繳款，繳清會顯示「已繳清」；可設定截止前幾天推播提醒，已繳清就不會提醒。',
       '「新增」記一筆收入或支出；「轉帳」在兩個帳戶之間移動金額；「編輯」可以修改或刪除。',
       '「管理分類」可以自訂分類和顏色；日曆檢視會用當天最高一筆支出的分類顏色標示。',
       '「循環」適合房租、訂閱等固定收支，到期會自動入帳。',
@@ -173,6 +174,7 @@ const SECTIONS = {
     ] },
     { title: 'Ledger', items: [
       'Start by creating accounts (cash, bank, credit card) in Accounts with their current balances. You can add a bank name (pick from the list or type your own), and on mobile view balances by bank.',
+      'Credit cards: when adding or editing an account, choose “Credit card” and enter the statement day and payment due day. The list shows the current bill and days left; tap it to see the current bill, unbilled spending and each billing period. A transfer from another account to the card counts as a payment, and it shows “Paid in full” once settled. You can get a push reminder a few days before the due day; no reminder is sent once it’s paid.',
       'Add records income or expenses, Transfer moves money between accounts, and Edit lets you change or delete entries.',
       'Manage categories to set your own categories and colors. The calendar view colors each day by its largest expense.',
       'Recurring is for fixed items like rent or subscriptions, recorded automatically when due.',

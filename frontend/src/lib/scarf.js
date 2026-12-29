@@ -12,15 +12,39 @@ export const SCARF_COST = 3;
 // batch177:吊帶衣(5 個棉花糖買一件)。圖在 public/beaver/outfit-<衣服>/(紅圍巾)和 outfit-<衣服>/scarf-<顏色>/
 export const OUTFITS = ['flower', 'tools', 'cottoncandy', 'lollipop', 'sneaker', 'crab', 'taiwan'];
 export const OUTFIT_COST = 5;
-// 已經畫好穿衣服版本的動作圖;還沒畫的先用沒穿衣服的圖。新的圖到了加在這裡
 export const OUTFIT_FRAMES = new Set([
-  'walk-01', 'walk-02', 'walk-03', 'walk-04', // batch177
-  'run-01', 'run-02', 'coffee-01', 'coffee-02', 'fall-01', 'fall-02', 'stand-01', // batch178:頁面底部跑過去(256px)
+  // batch177~184:所有動作都有穿衣服的版本(wait-09~16 是 01~08 左右翻)
+  'broom-01', 'broom-02', 'broom-03',
+  'build-carry-01', 'build-carry-02',
+  'build-done-01', 'build-done-02',
+  'build-hammer-01', 'build-hammer-02',
+  'build-plan-01',
+  'build-put-01',
+  'build-rest-01',
+  'build-saw-01', 'build-saw-02',
+  'coffee-01', 'coffee-02',
+  'dance-01', 'dance-02', 'dance-03', 'dance-04',
+  'eat-01-think',
+  'eat-02-chew',
+  'eat-03-open',
+  'fall-01', 'fall-02',
+  'joy-01', 'joy-02', 'joy-03', 'joy-04', 'joy-05', 'joy-06', 'joy-07', 'joy-08', 'joy-10',
+  'look-01', 'look-02', 'look-03', 'look-04',
+  'run-01', 'run-02',
+  'sleep-01', 'sleep-02', 'sleep-03',
+  'stand-01',
+  'sweep-01', 'sweep-02', 'sweep-03',
+  'wait-01', 'wait-02', 'wait-03', 'wait-04', 'wait-05', 'wait-06', 'wait-07', 'wait-08', 'wait-09', 'wait-10', 'wait-11', 'wait-12', 'wait-13', 'wait-14', 'wait-15', 'wait-16',
+  'wake-01', 'wake-02', 'wake-03', 'wake-04', 'wake-05', 'wake-06', 'wake-07', 'wake-08', 'wake-09', 'wake-10',
+  'walk-01', 'walk-02', 'walk-03', 'walk-04',
+  'write-01', 'write-02', 'write-03',
 ]);
+// 某件衣服還缺的圖(先用沒穿衣服的圖)
+const OUTFIT_MISSING = {};
 
 export function beaverSrc(frame, scarf, outfit) {
   const sc = scarf && scarf !== 'red' ? `scarf-${scarf}/` : '';
-  if (outfit && OUTFITS.includes(outfit) && OUTFIT_FRAMES.has(frame)) return `/beaver/outfit-${outfit}/${sc}${frame}.webp`;
+  if (outfit && OUTFITS.includes(outfit) && OUTFIT_FRAMES.has(frame) && !OUTFIT_MISSING[outfit]?.has(frame)) return `/beaver/outfit-${outfit}/${sc}${frame}.webp`;
   return `/beaver/${sc}${frame}.webp`;
 }
 export const outfitThumb = (o) => `/beaver/outfit-${o}/thumb.webp`;

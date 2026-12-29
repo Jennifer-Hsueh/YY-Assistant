@@ -12,6 +12,8 @@ import BudgetSettings from '../components/BudgetSettings';
 import { useSearchParams } from 'react-router-dom';
 import { useIsDesktop } from '../lib/useIsDesktop';
 import { bankSuggestions, accountLabel } from '../lib/banks';
+import { summarize } from '../lib/creditCard';
+import { CreditFields, CreditCardDetail, CardSummaryLine, creditForm, creditPayload, creditValid } from '../components/CreditCard';
 
 export const BALANCE_ADJUST = '餘額調整';
 
@@ -112,6 +114,11 @@ export default function Accounts() {
   // 編輯裡的刪除確認
   const [editDeleteOpen, setEditDeleteOpen] = useState(false);
   const [rates, setRates] = useState({ TWD: 1 });
+  // batch184:信用卡(結算日、繳款截止日、提醒)與帳單摘要
+  const [newCC, setNewCC] = useState(creditForm());
+  const [editCC, setEditCC] = useState(creditForm());
+  const [ccSum, setCcSum] = useState({});
+  const [detailId, setDetailId] = useState(null);
 
   async function load() {
     setLoading(true);
@@ -131,6 +138,20 @@ export default function Accounts() {
     window.addEventListener('yy:data-changed', onChanged);
     return () => window.removeEventListener('yy:data-changed', onChanged);
   }, []);
+
+  // 信用卡帳戶:抓最近 7 期的交易算帳單(本期、未出帳、依帳單期分組)
+  useEffect(() => {
+    const cards = accounts.filter((a) => a.kind === 'credit' && a.statement_day && a.due_day);
+    if (cards.length === 0) { setCcSum({}); return; }
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const from = new Date(Date.now() - 250 * 86400000).toISOString();
+    let alive = true;
+    Promise.all(cards.map((a) => api.listTransactions({ account_id: a.id, from })
+      .then(({ transactions }) => [a.id, summarize(a, transactions || [], today)])
+      .catch(() => [a.id, null])))
+      .then((pairs) => { if (alive) setCcSum(Object.fromEntries(pairs)); });
+    return () => { alive = false; };
+  }, [accounts]);
 
   useEffect(() => {
     const currencies = [...new Set(accounts.map((a) => a.currency || 'TWD'))].filter((c) => c !== 'TWD');
@@ -167,8 +188,11 @@ export default function Accounts() {
   async function handleAdd(e) {
     e.preventDefault();
     if (!newName) return;
+    if (!creditValid(newCC)) { setActionError(t('cc_need_days')); return; }
+    setActionError('');
     try {
-      await api.createAccount({ name: newName, balance: Number(newBalance) || 0, currency: newCurrency, color: newColor, bank: newBank.trim() || null, allow_negative: newAllowNeg });
+      const credit = newCC.kind === 'credit';
+      await api.createAccount({ name: newName, balance: Number(newBalance) || 0, currency: newCurrency, color: newColor, bank: newBank.trim() || null, allow_negative: newAllowNeg || credit, ...creditPayload(newCC) });
     } catch (err) {
       if (err.code !== 'NEGATIVE_BALANCE') console.error(err); // 期初負數:提醒視窗已跳出
       return;
@@ -178,6 +202,7 @@ export default function Accounts() {
     setNewBank('');
     setNewBalance('');
     setNewColor(null);
+    setNewCC(creditForm());
     load();
   }
 
@@ -188,15 +213,18 @@ export default function Accounts() {
     setEditBank(acc.bank || '');
     setEditAllowNeg(!!acc.allow_negative);
     setEditBalance(String(Number(acc.balance)));
+    setEditCC(creditForm(acc));
   }
 
   async function saveEdit() {
     if (!editName.trim()) return;
+    if (!creditValid(editCC)) { setActionError(t('cc_need_days')); return; }
     setActionError('');
     try {
-      await api.updateAccount(pickedId, { name: editName.trim(), color: editColor, bank: editBank.trim() || null, allow_negative: editAllowNeg });
-      // 餘額有改 → 記一筆「餘額調整」,帳戶餘額由記帳紀錄自動更新(統計分析不會計入)
       const acc = accounts.find((a) => a.id === pickedId);
+      const credit = editCC.kind === 'credit';
+      await api.updateAccount(pickedId, { name: editName.trim(), color: editColor, bank: editBank.trim() || null, allow_negative: editAllowNeg || credit, ...creditPayload(editCC, acc?.kind === 'credit') });
+      // 餘額有改 → 記一筆「餘額調整」,帳戶餘額由記帳紀錄自動更新(統計分析不會計入)
       const delta = Math.round((Number(editBalance) - Number(acc?.balance || 0)) * 100) / 100;
       if (editBalance !== '' && !Number.isNaN(delta) && delta !== 0) {
         await api.createTransaction({
@@ -332,11 +360,15 @@ export default function Accounts() {
           {accounts.map((acc, idx) => (
             <div
               key={acc.id}
-              className={`flex h-24 flex-col justify-between rounded-2xl px-4 py-3 text-card shadow-lg ${pickedId === acc.id ? 'ring-4 ring-ring ring-offset-2' : ''}`}
+              role={ccSum[acc.id] ? 'button' : undefined}
+              tabIndex={ccSum[acc.id] ? 0 : undefined}
+              onClick={ccSum[acc.id] ? () => setDetailId(acc.id) : undefined}
+              className={`flex min-h-24 flex-col justify-between rounded-2xl px-4 py-3 text-card shadow-lg ${ccSum[acc.id] ? 'cursor-pointer' : ''} ${pickedId === acc.id ? 'ring-4 ring-ring ring-offset-2' : ''}`}
               style={{ backgroundColor: cardColor(acc, idx) }}
             >
               <p className="truncate text-sm opacity-80">{accountLabel(acc)}</p>
               <p className="text-2xl font-semibold">{acc.currency || 'TWD'} {Number(acc.balance).toLocaleString()}</p>
+              {ccSum[acc.id] && <CardSummaryLine acc={acc} s={ccSum[acc.id]} t={t} className="mt-1 rounded-md bg-card/90 px-2 py-0.5 text-foreground" />}
             </div>
           ))}
         </div>
@@ -365,10 +397,14 @@ export default function Accounts() {
                 )}
                 <div className="divide-y divide-border">
                   {g.accounts.map((acc) => (
-                    <div key={acc.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div key={acc.id} role={ccSum[acc.id] ? 'button' : undefined} onClick={ccSum[acc.id] ? () => setDetailId(acc.id) : undefined}
+                      className={`flex items-center justify-between gap-3 py-2.5 ${ccSum[acc.id] ? 'cursor-pointer' : ''}`}>
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: cardColor(acc, accounts.indexOf(acc)) }} />
-                        <span className="truncate text-sm">{acc.name}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm">{acc.name}</span>
+                          {ccSum[acc.id] && <CardSummaryLine acc={acc} s={ccSum[acc.id]} t={t} className="text-muted-foreground" />}
+                        </span>
                       </span>
                       <span className="shrink-0 font-amount text-sm font-semibold">
                         <span className="mr-1 text-xs font-normal text-muted-foreground">{acc.currency || 'TWD'}</span>{Number(acc.balance).toLocaleString()}
@@ -406,7 +442,9 @@ export default function Accounts() {
               </div>
               <BankInput value={newBank} onChange={setNewBank} options={bankOptions} t={t} />
               <Input type="number" step="0.01" inputMode="decimal" placeholder={t('acc_opening_balance')} value={newBalance} onChange={(e) => setNewBalance(e.target.value)} />
-              <AllowNegative checked={newAllowNeg} onChange={setNewAllowNeg} t={t} id="acc-new-allow-negative" />
+              {actionError && <p className="text-sm text-red-500">{actionError}</p>}
+              <CreditFields value={newCC} onChange={setNewCC} t={t} idPrefix="acc-new" />
+              {newCC.kind !== 'credit' && <AllowNegative checked={newAllowNeg} onChange={setNewAllowNeg} t={t} id="acc-new-allow-negative" />}
               <ColorPicker value={newColor} onChange={setNewColor} t={t} />
             </form>
           )}
@@ -440,7 +478,8 @@ export default function Accounts() {
                 <label className="text-xs text-muted-foreground">{t('acc_current_balance')}（{accounts.find((a) => a.id === pickedId)?.currency || 'TWD'}）</label>
                 <Input type="number" step="0.01" inputMode="decimal" value={editBalance} onChange={(e) => setEditBalance(e.target.value)} />
               </div>
-              <AllowNegative checked={editAllowNeg} onChange={setEditAllowNeg} t={t} id="acc-edit-allow-negative" />
+              <CreditFields value={editCC} onChange={setEditCC} t={t} idPrefix="acc-edit" />
+              {editCC.kind !== 'credit' && <AllowNegative checked={editAllowNeg} onChange={setEditAllowNeg} t={t} id="acc-edit-allow-negative" />}
               <ColorPicker value={editColor} onChange={setEditColor} t={t} />
               {editDeleteOpen ? (
                 <div className="space-y-2 rounded-md border border-border p-2">
@@ -496,6 +535,9 @@ export default function Accounts() {
       </Card>
       </div>
       </div>
+      {detailId && ccSum[detailId] && (
+        <CreditCardDetail acc={accounts.find((a) => a.id === detailId)} s={ccSum[detailId]} t={t} onClose={() => setDetailId(null)} />
+      )}
     </div>
   );
 }
