@@ -9,12 +9,11 @@ router.get('/invites', c.listInvites);
 router.post('/:id/accept', c.acceptInvite);
 router.post('/:id/decline', c.declineInvite);
 // 方案沒有這個功能時:資料可以讀,不能新增或修改
-router.use(writeRequires('calendar'));
-
+// batch187:共用行事曆的行程例外(有有效成員時可以改),由 controller 判斷
 router.get('/', c.listEvents);
 router.post('/', c.createEvent);
 router.put('/:id', c.updateEvent);
-router.delete('/:id/members/:userId', c.removeMember);
+router.delete('/:id/members/:userId', writeRequires('calendar'), c.removeMember);
 router.delete('/:id', c.deleteEvent);
 
 module.exports = router;

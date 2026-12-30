@@ -15,7 +15,7 @@ const TEXT = {
     events: [[3, '牙醫回診', '#5B9A68'], [6, '全家聚餐', '#D9822B'], [10, '和阿哲看電影', '#8E6BB0'], [13, '瑜珈課', '#B9575E'], [17, '繳信用卡', '#4C7A9E'], [20, '瑜珈課', '#B9575E'], [24, '登山', '#5B9A68'], [27, '瑜珈課', '#B9575E']],
     annivs: [[11, '交往紀念日'], [19, '媽媽生日']],
     notes: [[2, '買貓砂、補衛生紙'], [8, '預約週末餐廳'], [15, '寄生日卡給媽媽'], [22, '把旅遊照片整理成相簿'], [29, '下個月開始每週存 500 元']],
-    posts: [[12, 'finance', null, '記帳第三個月的小心得', '把每天的手搖飲記下來才發現一個月花了快兩千，這個月開始一週只喝兩杯，省下來的錢存進旅遊基金。'], [24, 'mood', 'sunny', '', '爬完山在山頂吃飯糰，風很涼，覺得自己好幸福。']],
+    posts: [[12, 'mood', 'sunny', '', '把每天的手搖飲記下來才發現一個月花了快兩千，這個月開始一週只喝兩杯，省下來的錢存進旅遊基金。'], [24, 'mood', 'sunny', '', '爬完山在山頂吃飯糰，風很涼，覺得自己好幸福。']],
     message: '謝謝這個月認真生活的自己。',
   },
   en: {
@@ -24,7 +24,7 @@ const TEXT = {
     events: [[3, 'Dentist', '#5B9A68'], [6, 'Family dinner', '#D9822B'], [10, 'Movie with Kai', '#8E6BB0'], [13, 'Yoga', '#B9575E'], [17, 'Pay card bill', '#4C7A9E'], [20, 'Yoga', '#B9575E'], [24, 'Hiking', '#5B9A68'], [27, 'Yoga', '#B9575E']],
     annivs: [[11, 'Our anniversary'], [19, "Mom's birthday"]],
     notes: [[2, 'Cat litter and tissues'], [8, 'Book a table for the weekend'], [15, 'Mail a birthday card to Mom'], [22, 'Make a photo album of the trip'], [29, 'Save NT$500 every week from next month']],
-    posts: [[12, 'finance', null, 'Three months of budgeting', 'Logging every bubble tea showed me I spent almost NT$2,000 a month. Now it is two a week, and the savings go to the travel fund.'], [24, 'mood', 'sunny', '', 'Ate a rice ball at the summit. The breeze was cool and I felt so lucky.']],
+    posts: [[12, 'mood', 'sunny', '', 'Logging every bubble tea showed me I spent almost NT$2,000 a month. Now it is two a week, and the savings go to the travel fund.'], [24, 'mood', 'sunny', '', 'Ate a rice ball at the summit. The breeze was cool and I felt so lucky.']],
     message: 'Thank you, me, for living this month with care.',
   },
 };

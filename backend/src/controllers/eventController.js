@@ -2,6 +2,20 @@ const supabase = require('../config/supabase');
 const beaver = require('../lib/beaver');
 const F = require('../lib/friends');
 const C = require('../lib/calendars');
+const R = require('../lib/calendarRules');
+const { has } = require('../lib/entitlements');
+const { planRequired } = require('../middleware/auth');
+
+// batch187:寫入權限。自己的行程要有行事曆方案;共用行事曆的行程:沒解除共用,且自己有方案或還有有效成員
+const hasCal = (req) => !req.ent || has(req.ent, 'calendar');
+async function guardWrite(req, res, cal) {
+  if (!cal) return hasCal(req) ? true : (planRequired(res, 'calendar'), false);
+  const r = await R.canWrite(cal, hasCal(req), await C.activeUserIds(cal));
+  if (r.ok) return true;
+  if (r.code === 'CALENDAR_FROZEN') res.status(403).json({ error: '這本行事曆已解除共用，只能查看', code: 'CALENDAR_FROZEN' });
+  else planRequired(res, 'calendar');
+  return false;
+}
 const { sendPushToUser } = require('../services/fcmService');
 
 const { validRemind } = require('../lib/remind'); // batch182:與待辦共用
@@ -152,6 +166,7 @@ async function createEvent(req, res) {
       if (!acc) return res.status(404).json({ error: '找不到這本行事曆', code: 'CALENDAR_NOT_FOUND' });
       cal = acc.cal;
     }
+    if (!(await guardWrite(req, res, cal))) return undefined;
 
     const { data, error } = await supabase
       .from('yy_events')
@@ -192,6 +207,7 @@ async function updateEvent(req, res) {
     const { id } = req.params;
     const acc = await accessible(req.user.id, id);
     if (!acc) return res.status(404).json({ error: 'Event not found' });
+    if (!(await guardWrite(req, res, acc.cal))) return undefined;
     // 只允許更新這些欄位(不能改 user_id 等);分類與顏色屬於建立者
     const keys = ['title', 'start_at', 'end_at', 'note', 'remind_before_minutes', ...(acc.role === 'owner' ? ['category', 'color'] : [])];
     const updates = {};
@@ -229,6 +245,8 @@ async function deleteEvent(req, res) {
     const { id } = req.params;
     const acc = await accessible(req.user.id, id);
     if (!acc) return res.status(204).send();
+    // 共同行程的參與者「不參加」不受方案限制;其他刪除照寫入規則
+    if (acc.role !== 'member' && !(await guardWrite(req, res, acc.cal))) return undefined;
     if (acc.role === 'owner' || acc.role === 'calendar') {
       // 共用行事曆的行程:成員都可以刪除
       const others = (await participantIds(acc.ev)).filter((x) => x !== req.user.id);

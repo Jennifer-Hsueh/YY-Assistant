@@ -69,7 +69,7 @@ export const TERMS_EN = {
     { part: 'Part 2  Community Guidelines', id: 'community' },
     { h: 'Article 9  Posting principles' },
     { ol: [
-      'The community includes Sun & Rain, Piggy Bank, Wishing Well, and your personal Glimmers. Posts can be private, friends only, public and anonymous, or public with your nickname, and can include photos.',
+      'The community includes Sun & Rain, Wishing Well, and your personal Glimmers. Posts can be private, friends only, public and anonymous, or public with your nickname, and can include photos.',
       'Anonymous posts do not show your identity to other users, but administrators can see the posting account to handle reports and violations.',
       'When posting, you can hide a post from all or some of your friends. "Friends only" and hiding from friends only limit who can see a post. They do not make it fully private (for example, people who can see it may take screenshots), so please do not post anything you would not want shared.',
       'Your friends can see your friends-only posts and public posts with your nickname on their Friends page. Anonymous posts and posts hidden from them do not appear.',

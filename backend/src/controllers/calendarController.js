@@ -2,6 +2,9 @@
 const supabase = require('../config/supabase');
 const C = require('../lib/calendars');
 const F = require('../lib/friends');
+const R = require('../lib/calendarRules');
+const { has } = require('../lib/entitlements');
+const { planRequired } = require('../middleware/auth');
 const { sendPushToUser } = require('../services/fcmService');
 
 function fail(res, where, err, msg) {
@@ -11,6 +14,9 @@ function fail(res, where, err, msg) {
 const cleanName = (v) => String(v || '').trim().slice(0, C.NAME_MAX);
 const cleanColor = (v) => (typeof v === 'string' && /^#[0-9A-Fa-f]{6}$/.test(v) ? v : null);
 const notFound = (res) => res.status(404).json({ error: '找不到這本行事曆', code: 'CALENDAR_NOT_FOUND' });
+// batch187:方案有行事曆功能才能建立、改名、改顏色(查不到方案時不擋)
+const hasCal = (req) => !req.ent || has(req.ent, 'calendar');
+const frozen = (res) => res.status(403).json({ error: '這本行事曆已解除共用，只能查看', code: 'CALENDAR_FROZEN' });
 
 async function namesOf(ids) {
   const list = [...new Set(ids.filter(Boolean))];
@@ -41,7 +47,22 @@ async function list(req, res) {
     if (e4) throw e4;
     const inviteRows = (mine || []).filter((m) => m.status === 'invited');
     const names = await namesOf([...all.map((c) => c.user_id), ...(ms || []).map((m) => m.user_id), ...inviteRows.map((m) => m.invited_by)]);
+    // batch187:每本能不能改(解除共用、沒有行事曆方案時要有有效成員)
+    const people = await R.usersOf([...new Set([...all.map((c) => c.user_id), ...(ms || []).filter((m) => m.status === 'active').map((m) => m.user_id)])]);
+    const byId = new Map(people.map((u) => [u.id, u]));
+    const mineHasCal = hasCal(req);
     const calendars = all.map((c) => ({
+      ...(() => {
+        const users = [c.user_id, ...(ms || []).filter((m) => m.calendar_id === c.id && m.status === 'active').map((m) => m.user_id)].map((id) => byId.get(id)).filter(Boolean);
+        const ev = R.evaluate(users);
+        return {
+          frozen: !!c.frozen_at,
+          frozen_at: c.frozen_at || null,
+          writable: !c.frozen_at && (mineHasCal || ev.valid.length > 0),
+          // 已提醒、還沒解除:大約再幾天解除
+          warn_days: !c.frozen_at && c.warned_at ? Math.max(0, Math.ceil(R.ACTIVE_DAYS - ev.days)) : null,
+        };
+      })(),
       id: c.id, name: c.name, color: c.color || C.COLORS[0],
       role: c.user_id === uid ? 'owner' : 'member',
       owner: { id: c.user_id, name: names.get(c.user_id) || null },
@@ -61,6 +82,7 @@ async function list(req, res) {
 // POST /calendars { name, color }
 async function create(req, res) {
   try {
+    if (!hasCal(req)) return planRequired(res, 'calendar');
     const name = cleanName(req.body.name);
     if (!name) return res.status(400).json({ error: '請輸入行事曆名稱' });
     const { count } = await supabase.from('yy_calendars').select('id', { count: 'exact', head: true }).eq('user_id', req.user.id);
@@ -78,8 +100,10 @@ async function create(req, res) {
 // PATCH /calendars/:id { name, color }:成員都可以改
 async function update(req, res) {
   try {
+    if (!hasCal(req)) return planRequired(res, 'calendar');
     const acc = await C.accessOf(req.user.id, req.params.id);
     if (!acc) return notFound(res);
+    if (acc.cal.frozen_at) return frozen(res);
     const patch = {};
     if (req.body.name !== undefined) {
       const name = cleanName(req.body.name);
@@ -122,6 +146,7 @@ async function invite(req, res) {
   try {
     const acc = await C.accessOf(req.user.id, req.params.id);
     if (!acc) return notFound(res);
+    if (acc.cal.frozen_at) return frozen(res);
     const fid = String(req.body.friend_id || '');
     if (!fid || fid === acc.cal.user_id) return res.status(400).json({ error: '請選擇好友' });
     if (!(await F.areFriends(req.user.id, fid))) return res.status(400).json({ error: '只能邀請好友' });
@@ -150,6 +175,11 @@ async function accept(req, res) {
   try {
     const row = await myRow(req);
     if (!row || row.status !== 'invited') return notFound(res);
+    const { data: cal0 } = await supabase.from('yy_calendars').select('frozen_at').eq('id', req.params.id).maybeSingle();
+    if (cal0?.frozen_at) {
+      await supabase.from('yy_calendar_members').delete().eq('calendar_id', req.params.id).eq('user_id', req.user.id);
+      return frozen(res);
+    }
     const { error } = await supabase.from('yy_calendar_members').update({ status: 'active', joined_at: new Date().toISOString() })
       .eq('calendar_id', req.params.id).eq('user_id', req.user.id);
     if (error) throw error;

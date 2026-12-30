@@ -16,7 +16,6 @@ export const navTabs = [
   ] },
   { to: '/community', key: 'nav_community', Icon: Users, color: 'var(--nav-active)', children: [
     { to: '/community/mood', key: 'cm_board_mood' },
-    { to: '/community/finance', key: 'cm_board_finance' },
     { to: '/community/wish', key: 'cm_board_wish' },
     { to: '/community/mine', key: 'cm_mine' },
     { to: '/community/friends', key: 'cm_friends' },

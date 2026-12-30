@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const supabase = require('../config/supabase');
 const { accessOf } = require('../lib/ledgers');
 const { runDailyReminders } = require('./dailyReminders');
+const { runCalendarCheck } = require('./calendarCheck');
 const { sendPushToUser } = require('../services/fcmService');
 const { computeEntitlements, has } = require('../lib/entitlements');
 
@@ -152,8 +153,15 @@ async function runDailyRecurringScan() {
     } catch (err) {
       console.error('[recurringScheduler] daily reminders failed', err);
     }
+    // batch187:共用行事曆有效成員檢查(失敗不影響其他排程;SQL 還沒跑時也會在這裡失敗)
+    let calendars = null;
+    try {
+      calendars = await runCalendarCheck();
+    } catch (err) {
+      console.error('[recurringScheduler] calendar check failed', err.message);
+    }
     console.log(`[recurringScheduler] ${today}: ${dueItems.length} item(s), ${periods} period(s), ${recorded} transaction(s) recorded, ${paused} paused by plan`);
-    return { date: today, items: dueItems.length, periods, recorded, paused, reminders };
+    return { date: today, items: dueItems.length, periods, recorded, paused, reminders, calendars };
   } finally {
     running = false;
   }

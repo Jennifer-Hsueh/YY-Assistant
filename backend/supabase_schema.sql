@@ -654,3 +654,22 @@ alter table yy_accounts add column if not exists kind text not null default 'nor
 alter table yy_accounts add column if not exists statement_day smallint check (statement_day between 1 and 31);
 alter table yy_accounts add column if not exists due_day smallint check (due_day between 1 and 31);
 alter table yy_accounts add column if not exists remind_days smallint check (remind_days between 0 and 15);
+
+-- batch187:共用行事曆有效成員規則(提醒時間、解除共用時間);沿用 yy_calendars(已開 RLS,沒有開放前端)
+alter table yy_calendars add column if not exists warned_at timestamptz;
+alter table yy_calendars add column if not exists frozen_at timestamptz;
+
+-- batch187:常用行程範本(每人最多 20 個;只有後端讀寫)
+create table if not exists yy_event_templates (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references yy_users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 60),
+  start_time text check (start_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  end_time text check (end_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  category text,
+  remind_before_minutes integer,
+  note text check (char_length(note) <= 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_event_templates_user on yy_event_templates (user_id);
+alter table yy_event_templates enable row level security;

@@ -7,7 +7,8 @@ const REQUIRED = {
   yy_users: 'id, plan, addon_community, basic_choice, trial_ends_at, plan_expires_at, is_disabled, terms_version, terms_accepted_at, community_suspended_until, founding_member, founding_granted_at, friend_code, birthday_md, birthday_visible, notify_birthdays, friends_seen_at, shelf_styles',
   yy_moments: 'id, user_id, date, image_key, caption, created_at',
   yy_slips: 'id, sender_id, recipient_id, content, read_at, sender_hidden, recipient_hidden',
-  yy_calendars: 'id, user_id, name, color',
+  yy_calendars: 'id, user_id, name, color, warned_at, frozen_at', // batch187
+  yy_event_templates: 'id, user_id, title, start_time, end_time, category, remind_before_minutes, note', // batch187
   yy_events: 'id, calendar_id',
   yy_notes: 'id, due_at, due_all_day, remind_before_minutes, reminder_sent_at', // batch182
   yy_calendar_members: 'calendar_id, user_id, status, invited_by, joined_at',

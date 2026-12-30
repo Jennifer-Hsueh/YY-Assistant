@@ -42,6 +42,57 @@ function tint(color, alpha = 0.22) {
   return `color-mix(in srgb, ${c} ${Math.round(alpha * 100)}%, transparent)`;
 }
 
+// batch187:日期旁的行程數量符號(1～3 個點,4 個以上一個實心小圓)
+function Density({ n }) {
+  if (!n) return null;
+  if (n >= 4) return <span aria-label={String(n)} className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />;
+  return (
+    <span aria-label={String(n)} className="flex gap-px">
+      {Array.from({ length: n }, (_, i) => <span key={i} className="h-1 w-1 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />)}
+    </span>
+  );
+}
+
+// batch187:年檢視:12 個小月曆,行程越多的日子顏色越深;點一天跳到那個月
+function YearView({ year, eventsByDay, weekdays, onPick, monthLabel }) {
+  const today = ymd(new Date());
+  const shade = (n) => (n >= 4 ? 0.75 : n === 3 ? 0.55 : n === 2 ? 0.38 : n === 1 ? 0.22 : 0);
+  return (
+    <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+      {Array.from({ length: 12 }, (_, m) => {
+        const first = new Date(year, m, 1).getDay();
+        const days = new Date(year, m + 1, 0).getDate();
+        const busy = Array.from({ length: days }, (_, i) => (eventsByDay[`${year}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`] || []).length).reduce((a, b) => a + b, 0);
+        return (
+          <div key={m} className="rounded-lg border border-border bg-card p-2 shadow-sm">
+            <p className="mb-1 flex items-baseline justify-between text-xs font-medium">
+              <span>{monthLabel(m)}</span>
+              {busy > 0 && <span className="font-amount text-[10px] text-muted-foreground">{busy}</span>}
+            </p>
+            <div className="grid grid-cols-7 gap-px text-center text-[9px] text-muted-foreground">
+              {weekdays.map((d) => <span key={d}>{d}</span>)}
+            </div>
+            <div className="mt-0.5 grid grid-cols-7 gap-px text-center text-[10px]">
+              {Array.from({ length: first }, (_, i) => <span key={`b${i}`} />)}
+              {Array.from({ length: days }, (_, i) => {
+                const key = `${year}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
+                const n = (eventsByDay[key] || []).length;
+                return (
+                  <button key={key} type="button" onClick={() => onPick(key)} aria-label={`${key} ${n}`}
+                    className={`aspect-square rounded-sm font-amount leading-none ${key === today ? 'ring-1 ring-foreground' : ''}`}
+                    style={n ? { backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(shade(n) * 100)}%, transparent)` } : undefined}>
+                    {i + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const emptyFilters = { from: '', to: '', category: '', keyword: '' };
 
 const emptyForm = { title: '', date: '', time: '', end_date: '', end_time: '', note: '', category: '', color: '#4F46E5', remind: 'none', calendar_id: '' };
@@ -95,6 +146,11 @@ export default function CalendarPage() {
   }).catch(() => {});
   useEffect(() => { loadCalendars(); }, []);
   const calOf = (ev) => (ev.calendar_id ? calendars.find((c) => c.id === ev.calendar_id) : null);
+  // batch187:能新增/修改的共用行事曆(沒解除共用;自己沒有行事曆方案時要有有效成員)。舊版後端沒有 writable 欄位就當作可以
+  const writableCals = calendars.filter((c) => !c.frozen && c.writable !== false);
+  const canWriteCal = (id) => (id ? writableCals.some((c) => c.id === id) : canCal);
+  const canEditEvent = (ev) => !ev.recurring && (ev.calendar_id ? canWriteCal(ev.calendar_id) : canCal) && !(ev.calendar_id && !calOf(ev));
+  const curCal = calendars.find((c) => c.id === calCurrent) || null;
   // 分開切換時只看目前那本;疊在一起時全部顯示
   const inView = (ev) => calMode === 'overlay' || (ev.calendar_id || '') === (calCurrent || '');
   const [loading, setLoading] = useState(true);
@@ -125,8 +181,8 @@ export default function CalendarPage() {
   async function load() {
     setLoading(true);
     try {
-      const monthStart = (view === 'week' ? weekStart : new Date(year, month, 1)).toISOString();
-      const monthEnd = (view === 'week' ? new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7) : new Date(year, month + 1, 1)).toISOString();
+      const monthStart = (view === 'week' ? weekStart : view === 'year' ? new Date(year, 0, 1) : new Date(year, month, 1)).toISOString();
+      const monthEnd = (view === 'week' ? new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7) : view === 'year' ? new Date(year + 1, 0, 1) : new Date(year, month + 1, 1)).toISOString();
       const [{ events }, { categories }, rec] = await Promise.all([
         api.listEvents({ from: monthStart, to: monthEnd }),
         api.listCategories(),
@@ -160,8 +216,9 @@ export default function CalendarPage() {
     setActionMode(newMode);
     setEditSub(null);
     setActiveId(null);
-    const base = { ...emptyForm, date: selectedDay || ymd(new Date()), calendar_id: calMode === 'switch' ? calCurrent : '' };
+    const base = { ...emptyForm, date: selectedDay || ymd(new Date()), calendar_id: calMode === 'switch' ? calCurrent : canCal ? '' : writableCals[0]?.id || '' };
     setForm(newMode === 'add' ? addDraft(base) : base);
+    if (newMode === 'add' && !canCal) setAddSub('event');
   }
 
   function toDateInputValue(isoString) {
@@ -202,9 +259,62 @@ export default function CalendarPage() {
 
   // 新增到哪一本:分開切換時是目前那本;疊在一起時由表單選
   const targetCal = actionMode === 'edit' ? '' : calMode === 'switch' ? calCurrent : form.calendar_id;
+  // batch187:不能新增的原因(解除共用 / 沒有有效成員 / 沒有方案只能放共用行事曆)
+  const addBlocked = actionMode !== 'add' ? '' : targetCal
+    ? (calendars.find((c) => c.id === targetCal)?.frozen ? t('cal_frozen_short') : !canWriteCal(targetCal) ? t('cal_need_valid') : '')
+    : (!canCal ? t('cal_only_shared') : '');
+
+  // batch187:常用行程範本
+  const [templates, setTemplates] = useState([]);
+  const [tplEditing, setTplEditing] = useState(false);
+  const [tplBusy, setTplBusy] = useState(false);
+  useEffect(() => { api.listEventTemplates().then((d) => setTemplates(d.templates || [])).catch(() => {}); }, []);
+  function applyTemplate(tp) {
+    setForm((f) => ({
+      ...f,
+      title: tp.title,
+      time: tp.start_time || '',
+      end_time: tp.end_time || '',
+      end_date: '',
+      category: tp.category && categories.some((c) => c.name === tp.category) ? tp.category : '',
+      remind: remindFromMinutes(tp.remind_before_minutes),
+      note: tp.note || '',
+    }));
+  }
+  async function saveTemplate() {
+    setTplBusy(true);
+    try {
+      const r = normalizeRemind(form.remind, !!form.time);
+      const { template } = await api.createEventTemplate({
+        title: form.title.trim(),
+        start_time: form.time || null,
+        end_time: form.time && form.end_time && !form.end_date ? form.end_time : null,
+        category: form.category || null,
+        remind_before_minutes: r === 'none' ? null : Number(r),
+        note: form.note || null,
+      });
+      setTemplates((list) => [...list, template]);
+      showToast(t('cal_tpl_saved'));
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setTplBusy(false);
+    }
+  }
+  async function removeTemplate(tp) {
+    setTplBusy(true);
+    try {
+      await api.deleteEventTemplate(tp.id);
+      setTemplates((list) => { const next = list.filter((x) => x.id !== tp.id); if (!next.length) setTplEditing(false); return next; });
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setTplBusy(false);
+    }
+  }
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!form.title || !form.date) return;
+    if (!form.title || !form.date || addBlocked) return;
     const startAt = form.time ? `${form.date}T${form.time}:00` : `${form.date}T00:00:00`;
     const payload = {
       title: form.title,
@@ -221,13 +331,20 @@ export default function CalendarPage() {
       ...(inviteIds.length && !targetCal ? { invite_ids: inviteIds } : {}),
       ...(targetCal && !(actionMode === 'edit' && activeId) ? { calendar_id: targetCal } : {}),
     };
-    if (actionMode === 'edit' && activeId) {
-      await api.updateEvent(activeId, payload);
-      showToast(t('saved_ok'));
-    } else {
-      await api.createEvent(payload);
-      dropDraft('ev_add');
-      showToast(t('qa_ev_saved'));
+    try {
+      if (actionMode === 'edit' && activeId) {
+        await api.updateEvent(activeId, payload);
+        showToast(t('saved_ok'));
+      } else {
+        await api.createEvent(payload);
+        dropDraft('ev_add');
+        showToast(t('qa_ev_saved'));
+      }
+    } catch (err) {
+      // batch187:例如共用行事曆剛解除共用(方案不夠時會跳出升級視窗)
+      if (err.code !== 'PLAN_REQUIRED') showToast(err.message, 'error');
+      loadCalendars();
+      return;
     }
     resetAfterAction();
     load();
@@ -242,7 +359,7 @@ export default function CalendarPage() {
   useEffect(() => { if (actionMode === 'add' && !activeId) writeDraft('ev_add', form); }, [form, actionMode, activeId]);
   // batch182:點當天行程直接編輯(循環行程到「循環行程」頁改)
   function openEdit(ev) {
-    if (ev.recurring || !canCal) return;
+    if (!canEditEvent(ev)) return;
     setActionMode('edit');
     pickEvent(ev);
     if (!isDesktop) setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -272,8 +389,8 @@ export default function CalendarPage() {
 
   // 跨日行程會出現在開始到結束的每一天
   // 循環行程的每一次(只顯示,要修改到「循環行程」頁)
-  const rangeFrom = view === 'week' ? ymd(weekStart) : ymd(new Date(year, month, 1));
-  const rangeTo = view === 'week' ? ymd(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6)) : ymd(new Date(year, month + 1, 0));
+  const rangeFrom = view === 'week' ? ymd(weekStart) : view === 'year' ? `${year}-01-01` : ymd(new Date(year, month, 1));
+  const rangeTo = view === 'week' ? ymd(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6)) : view === 'year' ? `${year}-12-31` : ymd(new Date(year, month + 1, 0));
   const recurringEvents = recurring.flatMap((item) => occurrencesBetween(item, rangeFrom, rangeTo).map((d) => ({
     id: `rec-${item.id}-${d}`, recurring: true, title: item.title, ...occurrenceTimes(item, d), category: item.category || null, color: null, calendar_id: null,
   })));
@@ -309,7 +426,7 @@ export default function CalendarPage() {
   }
 
   const selectedDayEvents = selectedDay ? (eventsByDay[selectedDay] || []) : [];
-  const editableDayEvents = selectedDayEvents.filter((ev) => !ev.recurring);
+  const editableDayEvents = selectedDayEvents.filter(canEditEvent);
   // 紀念日:依目前顯示的年份算出每年的那一天(不循環的只在原本那天)
   const annivByDay = (() => {
     const years = view === 'week'
@@ -362,7 +479,8 @@ export default function CalendarPage() {
   // 新增/編輯/查詢/管理分類 四選一(手機、網頁相同;再點一次已選的項目 = 取消)
   function selectMobile(key) {
     // 方案沒有行事曆功能:只能查詢,其他功能跳出提示
-    if (!canCal && key !== 'search') { askUpgrade('calendar'); return; }
+    // batch187:沒有行事曆方案,但有能改的共用行事曆:可以新增/編輯那幾本的行程
+    if (!canCal && key !== 'search' && !((key === 'add' || key === 'edit') && writableCals.length)) { askUpgrade('calendar'); return; }
     // 每次切換功能,下方明細回到「未點選日期」的空白狀態
     setSelectedDay(null);
     if (key === 'search' || key === 'categories') {
@@ -502,6 +620,15 @@ export default function CalendarPage() {
       <EventInvites onChanged={load} />
       <CalendarInvites invites={calInvites} onChanged={(joinedId) => { if (joinedId && calMode === 'switch') setCalCurrent(joinedId); load(); }} />
       <CalendarSwitcher calendars={calendars} mode={calMode} setMode={setCalMode} current={calCurrent} setCurrent={setCalCurrent} reload={() => { loadCalendars(); load(); }} canEdit={canCal} />
+      {/* batch187:快要解除共用 / 已解除共用 */}
+      {calendars.filter((c) => !c.frozen && c.warn_days != null).map((c) => (
+        <p key={c.id} className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          {t('cal_warn_note').replace('{n}', c.name).replace('{d}', String(Math.max(1, c.warn_days)))}
+        </p>
+      ))}
+      {calMode === 'switch' && curCal?.frozen && (
+        <p className="mb-3 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{t('cal_frozen_note').replace('{n}', curCal.name)}</p>
+      )}
 
       <div className="flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_380px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-6">
       <div className="md:col-start-2 md:row-start-1">
@@ -559,7 +686,7 @@ export default function CalendarPage() {
       <div className={`md:col-start-1 md:row-span-2 md:row-start-1 ${actionMode === 'edit' && !panel ? 'order-2 md:order-none' : ''} ${panel === 'search' || (actionMode === 'add' && !panel) ? 'hidden md:block' : ''} ${panel === 'categories' ? 'hidden' : ''}`}>
       <div className="mb-3 flex gap-2">
         <div className="flex rounded-lg border border-border bg-card p-1 text-sm shadow-sm">
-          {['month', 'week'].map((v) => (
+          {['month', 'week', 'year'].map((v) => (
             <button
               key={v}
               type="button"
@@ -572,6 +699,15 @@ export default function CalendarPage() {
         </div>
         {view === 'month' ? (
           <MonthSwitcher month={monthDate} onChange={changeMonth} t={t} className="min-w-0 flex-1" />
+        ) : view === 'year' ? (
+          <div className="flex min-w-0 flex-1 items-center justify-between rounded-lg border border-border bg-card px-1 py-1 text-sm shadow-sm">
+            <button type="button" aria-label="prev year" onClick={() => changeMonth(new Date(year - 1, month, 1))} className="rounded-md p-1.5 hover:bg-muted"><ChevronLeft className="h-4 w-4" /></button>
+            <button type="button" onClick={() => changeMonth(new Date(new Date().getFullYear(), month, 1))} className="font-amount font-medium">
+              {year}
+              {year !== new Date().getFullYear() && <span className="ml-2 text-xs font-normal text-muted-foreground underline">{t('cal_this_year')}</span>}
+            </button>
+            <button type="button" aria-label="next year" onClick={() => changeMonth(new Date(year + 1, month, 1))} className="rounded-md p-1.5 hover:bg-muted"><ChevronRight className="h-4 w-4" /></button>
+          </div>
         ) : (
           <div className="flex min-w-0 flex-1 items-center justify-between rounded-lg border border-border bg-card px-1 py-1 text-sm shadow-sm">
             <button type="button" aria-label="prev week" onClick={() => setWeekStart(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7))} className="rounded-md p-1.5 hover:bg-muted"><ChevronLeft className="h-4 w-4" /></button>
@@ -584,6 +720,15 @@ export default function CalendarPage() {
         )}
       </div>
 
+      {view === 'year' && (
+        <YearView
+          year={year}
+          eventsByDay={eventsByDay}
+          weekdays={weekdays}
+          monthLabel={(m) => (language === 'zh' ? `${m + 1} 月` : new Date(2000, m, 1).toLocaleString('en', { month: 'short' }))}
+          onPick={(key) => { setView('month'); setMonthDate(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1)); setActiveId(null); setSelectedDay(key); }}
+        />
+      )}
       {view === 'week' && (
         <div className="mb-3 space-y-2 md:grid md:grid-cols-7 md:gap-2 md:space-y-0">
           {Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i)).map((d) => {
@@ -621,7 +766,7 @@ export default function CalendarPage() {
         </div>
       )}
 
-      <Card className={`mb-3 ${view === 'week' ? 'hidden' : ''}`}>
+      <Card className={`mb-3 ${view !== 'month' ? 'hidden' : ''}`}>
         <CardContent className="p-3">
           <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
             {weekdays.map((d) => <div key={d}>{d}</div>)}
@@ -639,7 +784,7 @@ export default function CalendarPage() {
                   onClick={() => handleDayClick(dateKey)}
                   className={`flex min-h-14 flex-col md:min-h-20 items-center gap-0.5 rounded-md px-0.5 py-1 text-xs ${isSelected ? 'ring-1 ring-primary' : 'hover:bg-muted/50'}`}
                 >
-                  <span>{day}</span>
+                  <span className="flex items-center gap-0.5">{day}<Density n={dayEvents.length} /></span>
                   {(annivByDay[dateKey] || []).slice(0, 1).map((a) => (
                     <span key={a.id} title={a.title} className="flex w-full items-center gap-0.5 truncate px-0.5 text-xs text-foreground">
                       <AnnivIcon icon={a.icon} className="h-3.5 w-3.5 text-[10px]" />
@@ -682,7 +827,7 @@ export default function CalendarPage() {
             ) : (
               <div className="space-y-1">
                 {selectedDayEvents.map((ev) => (
-                  <div key={ev.id} onClick={() => openEdit(ev)} className={`flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm ${!ev.recurring && canCal ? 'cursor-pointer hover:bg-muted/50' : ''}`}>
+                  <div key={ev.id} onClick={() => openEdit(ev)} className={`flex items-center gap-2 rounded-md border border-border px-2 py-1.5 text-sm ${canEditEvent(ev) ? 'cursor-pointer hover:bg-muted/50' : ''}`}>
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: eventColor(ev) }} />
                     <span className="shrink-0 font-amount text-xs text-muted-foreground">{timeRange(ev)}</span>
                     <span>{ev.recurring ? '🔁 ' : ''}{ev.title}</span>
@@ -701,7 +846,7 @@ export default function CalendarPage() {
       )}
 
       {/* 選了新增模式:直接顯示新增表單 */}
-      {actionMode === 'add' && (
+      {actionMode === 'add' && canCal && (
         <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-sm">
           {[['event', t('cal_add_event')], ['calendar', t('cal_add_calendar')]].map(([k, label]) => (
             <button key={k} type="button" onClick={() => { setAddSub(k); setCalMsg(''); }} className={`rounded-md px-2 py-1.5 transition-colors ${addSub === k ? 'bg-muted font-medium' : 'text-muted-foreground'}`}>{label}</button>
@@ -725,6 +870,25 @@ export default function CalendarPage() {
       {actionMode === 'add' && addSub === 'event' && (
         <Card>
           <CardContent className="space-y-3 p-4">
+            {templates.length > 0 && (
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">{t('cal_tpl_title')}</span>
+                  <button type="button" onClick={() => setTplEditing((v) => !v)} className="text-xs text-muted-foreground underline">{tplEditing ? t('cal_tpl_done') : t('cal_tpl_manage')}</button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {templates.map((tp) => (
+                    <button key={tp.id} type="button" disabled={tplBusy}
+                      onClick={() => (tplEditing ? removeTemplate(tp) : applyTemplate(tp))}
+                      className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${tplEditing ? 'border-destructive/50 text-destructive' : 'border-border hover:bg-muted'}`}>
+                      <span className="truncate">{tp.title}</span>
+                      {tp.start_time && <span className="font-amount text-muted-foreground">{tp.start_time}</span>}
+                      {tplEditing && <span aria-hidden="true">×</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-2">
               <Input type="text" placeholder={t('cal_title_placeholder')} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
               <div className="flex gap-2">
@@ -762,12 +926,12 @@ export default function CalendarPage() {
                 rows={2}
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
               />
-              {calMode === 'overlay' && calendars.length > 0 && (
+              {calMode === 'overlay' && writableCals.length > 0 && (
                 <Select value={form.calendar_id || 'mine'} onValueChange={(v) => setForm({ ...form, calendar_id: v === 'mine' ? '' : v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mine">{t('cal_my_calendar')}</SelectItem>
-                    {calendars.map((c) => (
+                    {canCal && <SelectItem value="mine">{t('cal_my_calendar')}</SelectItem>}
+                    {writableCals.map((c) => (
                       <SelectItem key={c.id} value={c.id}><span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />{c.name}</span></SelectItem>
                     ))}
                   </SelectContent>
@@ -781,7 +945,11 @@ export default function CalendarPage() {
               <Link to="/calendar-categories" className="block text-right text-xs text-muted-foreground underline">
                 {t('tx_manage_categories')}
               </Link>
-              <Button type="submit" className="w-full">{t('cal_add_event')}</Button>
+              {addBlocked && <p className="text-xs text-destructive">{addBlocked}</p>}
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1" disabled={!!addBlocked}>{t('cal_add_event')}</Button>
+                <Button type="button" variant="outline" disabled={!form.title.trim() || tplBusy} onClick={saveTemplate}>{t('cal_tpl_save')}</Button>
+              </div>
             </form>
           </CardContent>
         </Card>

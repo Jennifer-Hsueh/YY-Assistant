@@ -7,7 +7,9 @@ const F = require('../lib/friends');
 // 社群:三個板 + 「我的」。
 // 可見性一律由後端判斷 —— 私人文章只回傳給作者本人,
 // 被檢舉隱藏的文章不出現在板上;回傳資料不含其他人的 user_id / email。
-const BOARDS = ['mood', 'finance', 'wish'];
+const BOARDS = ['mood', 'wish'];
+// batch187:拿掉「養豬小能手」;舊文章保留,只有作者自己看得到(微光拾憶)
+const RETIRED = ['finance'];
 const MOODS = ['sunny', 'cloudy', 'rainy', 'storm', 'rainbow'];
 const { MOOD_REACTIONS } = require('../lib/reactions');
 const WISH_STATUSES = ['considering', 'planned', 'done'];
@@ -39,6 +41,7 @@ const hiddenFor = (post, userId) => Array.isArray(post.hidden_from) && post.hidd
 
 async function canRead(post, userId, admin) {
   if (post.user_id === userId) return true;
+  if (!admin && RETIRED.includes(post.board)) return false;
   if (!admin && hiddenFor(post, userId)) return false;
   if (post.visibility === 'friends') {
     if (post.hidden && !admin) return false;
@@ -117,7 +120,7 @@ async function listPosts(req, res) {
       // 某位好友的文章:僅好友可見+具名公開;不含匿名、被隱藏的
       const fid = String(req.query.user_id || '');
       if (!fid || !(await F.areFriends(req.user.id, fid)) || (await F.isBlockedEither(req.user.id, fid))) return res.status(404).json({ error: 'Not found' });
-      q = q.eq('user_id', fid).eq('hidden', false).eq('hide_friends', false)
+      q = q.eq('user_id', fid).eq('hidden', false).eq('hide_friends', false).neq('board', 'finance')
         .or('visibility.eq.friends,and(visibility.eq.public,anonymous.eq.false)');
     } else if (BOARDS.includes(board) && scope === 'friends') {
       // 好友篩選:好友的公開(具名)文章+僅好友可見的文章;不含作者設定「不讓好友看到」的文章
@@ -171,6 +174,7 @@ async function authorPage(req, res) {
 
     // 文章:公開・暱稱(好友再加上僅好友可見);不含匿名、被隱藏、對我隱藏的;好友看不到作者設定「不讓好友看到」的
     let q = supabase.from('yy_posts').select('*').eq('user_id', aid).eq('hidden', false)
+      .neq('board', 'finance')
       .order('created_at', { ascending: false }).limit(PAGE_SIZE);
     q = friend || self
       ? q.or('and(visibility.eq.public,anonymous.eq.false),visibility.eq.friends')

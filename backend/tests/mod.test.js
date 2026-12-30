@@ -87,19 +87,19 @@ const call = async (fn, { user = 'U', body = {}, params = {}, query = {} } = {})
 };
 (async () => {
   db.yy_users.push({ id: 'admin', email: 'a@x', role: 'admin' }, { id: 'u1', email: 'u1@x', role: 'user', plan: 'full', created_at: new Date().toISOString() });
-  db.yy_posts.push({ id: 'p1', user_id: 'u1', board: 'finance', visibility: 'public', hidden: false, title: '賺錢', content: '加我賴' });
+  db.yy_posts.push({ id: 'p1', user_id: 'u1', board: 'wish', visibility: 'public', hidden: false, title: '賺錢', content: '加我賴' });
   let r = await call(adm.moderateUser, { user: 'admin', params: { id: 'u1' }, body: { action: 'warn', reason: '廣告' } });
   ok(r.status === 200 && db.yy_moderation_actions.length === 1 && db.yy_announcements.some((a) => a.target_user_id === 'u1' && a.title === '社群使用警告' && a.content.includes('help@x.com')), 'warn logs + announces');
   r = await call(adm.moderateUser, { user: 'admin', params: { id: 'u1' }, body: { action: 'suspend', days: 10, reason: 'x' } }); ok(r.status === 400, 'bad days rejected');
   r = await call(adm.moderateUser, { user: 'admin', params: { id: 'u1' }, body: { action: 'suspend', days: 7, reason: '再犯' } });
   ok(r.status === 200 && r.json.user.community_suspended_until && db.yy_users[1].community_suspended_until, 'suspend sets until');
-  r = await call(cm.createPost, { user: 'u1', body: { board: 'finance', visibility: 'public', content: 'hi' } });
+  r = await call(cm.createPost, { user: 'u1', body: { board: 'wish', visibility: 'public', content: 'hi' } });
   ok(r.status === 403 && r.json.code === 'COMMUNITY_SUSPENDED', 'public post blocked: ' + r.json.error);
-  r = await call(cm.createPost, { user: 'u1', body: { board: 'finance', visibility: 'private', content: 'hi' } }); ok(r.status === 201, 'private post allowed');
+  r = await call(cm.createPost, { user: 'u1', body: { board: 'wish', visibility: 'private', content: 'hi' } }); ok(r.status === 201, 'private post allowed');
   r = await call(cm.react, { user: 'u1', params: { id: 'p1' }, body: { type: 'like' } }); ok(r.status === 403, 'react blocked');
   r = await call(cm.updatePost, { user: 'u1', params: { id: 'p1' }, body: { content: 'edit' } }); ok(r.status === 403, 'edit public post blocked');
   r = await call(adm.moderateUser, { user: 'admin', params: { id: 'u1' }, body: { action: 'lift' } }); ok(!db.yy_users[1].community_suspended_until, 'lift clears');
-  r = await call(cm.createPost, { user: 'u1', body: { board: 'finance', visibility: 'public', content: 'hi' } }); ok(r.status === 201, 'public post ok after lift');
+  r = await call(cm.createPost, { user: 'u1', body: { board: 'wish', visibility: 'public', content: 'hi' } }); ok(r.status === 201, 'public post ok after lift');
   r = await call(adm.setPostHidden, { user: 'admin', params: { id: 'p1' }, body: { hidden: true, reason: '廣告／引流' } });
   ok(db.yy_moderation_actions.some((a) => a.action === 'hide_post' && a.post_id === 'p1') && db.yy_announcements.some((a) => a.title === '您的文章已被隱藏' && a.content.includes('賺錢')), 'hide logs + notifies');
   const n = db.yy_announcements.length;

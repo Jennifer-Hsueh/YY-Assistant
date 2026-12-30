@@ -52,7 +52,8 @@ const SECTIONS = {
     { title: '行事曆與共同行程', items: [
       '新增行程時可以設定結束時間（可以跨日）、分類顏色和提醒時間。',
       '「循環行程」適合每週固定的課程、每月的繳費日等。',
-      '可以切換月檢視和週檢視，「查詢」可以找過去或未來的行程。',
+      '可以切換月、週、年檢視：月曆上日期旁的小點代表當天有幾個行程（4 個以上是實心圓）；年檢視一次看 12 個月，行程越多顏色越深，點一天就跳到那個月。「查詢」可以找過去或未來的行程。',
+      '常用範本：新增行程時按「存成範本」，會存下名稱、時間、分類、提醒和內容；下次點範本就能帶入，再選日期即可（每人最多 20 個）。',
       '共同行程：新增或編輯行程時邀請好友，對方在首頁按「加入」後就會出現在他的行事曆。所有成員都可以修改行程。',
     ] },
     { title: '紀念日與好友生日', items: [
@@ -72,6 +73,8 @@ const SECTIONS = {
       '在行事曆頁上方的選單點「管理共用行事曆」，建立一本（例如：家庭），再邀請好友加入。成員都能看到、新增、修改和刪除裡面的行程，有變動會推播通知其他成員。',
       '顯示方式可以選「疊在一起」（所有行事曆顯示在同一個月曆，用顏色區分）或「分開切換」（一次看一本）。',
       '建立者可以刪除整本或移出成員；成員可以退出。只想約一次的話，用新增行程時的「邀請好友」就好。',
+      '要方案有行事曆功能才能建立、改名或改顏色。方案沒有行事曆的人可以被邀請加入，只要本子裡還有「有效成員」（方案有行事曆、7 天內上線過），就能照常新增和修改裡面的行程。',
+      '有效成員都 5 天沒上線時，會通知所有成員；第 7 天仍沒有有效成員，這本就會解除共用，變成只能查看（資料保留，不會自動恢復）。想繼續一起用，請重新建立一本再邀請大家。',
     ] },
     { title: '月刊書櫃', items: [
       '每個月 1 號，小河狸會把上個月的記帳、行程、紀念日、心情、墨箋絮語和你發的文章整理成一本書，放上書櫃。書櫃在「小河狸的家」裡（網頁版在左側選單，手機版點右上角的沙發圖示），點房間裡的書櫃就能打開。',
@@ -112,7 +115,7 @@ const SECTIONS = {
     ] },
     { title: '社群', items: [
       '進入社群會先看到使用規則，點上方的版名後開始瀏覽。',
-      '「晴空與雨天」分享心情、「養豬小能手」交流理財、「小編許願池」許願新功能，「微光拾憶」是只屬於自己的紀錄。',
+      '「晴空與雨天」分享心情、「小編許願池」許願新功能，「微光拾憶」是只屬於自己的紀錄。',
       '公開範圍有四種：僅自己、公開・匿名、僅好友可見、公開・暱稱。每篇最多附 3 張照片。',
       '「公開・暱稱」的文章可以點作者的名字，看他的好友碼和他公開・暱稱的文章，也可以直接加好友。你自己用公開・暱稱發文時，別人也看得到你的好友碼。',
       '發文時可以「隱藏好友」：選擇對全部好友，或對特定好友隱藏這篇文章。',
@@ -191,7 +194,8 @@ const SECTIONS = {
     { title: 'Calendar and shared events', items: [
       'When adding an event you can set an end time (multi-day is fine), a category color and a reminder.',
       'Recurring events are for weekly classes, monthly bill days and so on.',
-      'Switch between month and week views; Search finds past or future events.',
+      'Switch between month, week and year views. Dots next to a date show how many events it has (a solid dot means 4 or more); the year view shows all 12 months, darker on busier days, and tapping a day opens that month. Search finds past or future events.',
+      'Templates: tap “Save as template” when adding an event to keep its name, time, category, reminder and note. Next time tap the template to fill them in, then pick a date (up to 20 templates).',
       'Shared events: invite friends when adding or editing an event. Once they tap Join on their home page, it shows in their calendar. Every member can edit the event.',
     ] },
     { title: 'Anniversaries and birthdays', items: [
@@ -211,6 +215,8 @@ const SECTIONS = {
       'Open the menu at the top of the Calendar page, tap “Manage shared calendars”, create one (e.g. Family) and invite friends. Members can see, add, edit and delete its events, and others get a notification when something changes.',
       'Choose “Combined” to see every calendar on one month view (told apart by color), or “One at a time” to switch between them.',
       'The creator can delete the calendar or remove members; members can leave. For a one-off plan, just invite friends to a single event.',
+      'Creating, renaming or recoloring a shared calendar needs a plan with the calendar. Members without it can still be invited, and can add and edit events as long as the calendar has an active member (a plan with the calendar, online in the last 7 days).',
+      'If no active member has been online for 5 days, everyone gets a notice. If there is still none on day 7, the calendar stops being shared and becomes view only (nothing is deleted, and it does not switch back). To keep going, create a new shared calendar and invite everyone again.',
     ] },
     { title: 'Monthly Bookshelf', items: [
       'On the 1st of each month, Beaver gathers last month’s spending, events, anniversaries, moods, Ink Notes and your posts into a book on your shelf. The shelf is in Beaver’s home (left menu on the web, the armchair icon at the top right on mobile); tap the bookshelf in the room to open it.',
@@ -251,7 +257,7 @@ const SECTIONS = {
     ] },
     { title: 'Community', items: [
       'Opening Community shows the rules first. Tap a board name to start browsing.',
-      'Sun & Rain is for feelings, Piggy Bank for money tips, Wishing Well for feature requests, and Glimmers is just for you.',
+      'Sun & Rain is for feelings, Wishing Well for feature requests, and Glimmers is just for you.',
       'Four visibility options: private, public anonymous, friends only, and public with nickname. Up to 3 photos per post.',
       'On a public post with a nickname, tap the author’s name to see their friend code and their public posts with a nickname, and add them as a friend. When you post publicly with your nickname, others can see your friend code too.',
       'When posting you can hide the post from all friends or from chosen friends.',

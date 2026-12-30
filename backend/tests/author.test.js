@@ -109,7 +109,7 @@ const R = () => require('crypto').randomUUID();
   const A = R(), Bb = R(), C = R(), D = R();
   db.yy_users.push({ id: A, username: '阿美' }, { id: Bb, username: '小鮑', friend_code: 'ABCD2345' }, { id: C, username: '小陳' }, { id: D, username: '路人' });
   db.yy_friendships.push({ id: R(), requester_id: Bb, addressee_id: C, status: 'accepted' }, { id: R(), requester_id: A, addressee_id: Bb, status: 'pending' });
-  const post = async (u, body) => (await call(cc.createPost, { user: u, body: { board: 'finance', content: 'hi', ...body } })).json.post;
+  const post = async (u, body) => (await call(cc.createPost, { user: u, body: { board: 'wish', content: 'hi', ...body } })).json.post;
   const named = await post(Bb, { visibility: 'public', content: 'named' });
   const anon = await post(Bb, { visibility: 'public', anonymous: true, content: 'anon' });
   await post(Bb, { visibility: 'friends', content: 'friends only' });

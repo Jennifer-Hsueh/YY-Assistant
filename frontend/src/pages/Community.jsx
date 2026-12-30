@@ -16,11 +16,11 @@ import StickerReactions from '../components/StickerReactions';
 
 const TABS = [
   { key: 'mood', emoji: '🌦️' },
-  { key: 'finance', emoji: '🐷' },
   { key: 'wish', emoji: '✨' },
   { key: 'mine', emoji: '🔒' },
   { key: 'friends', emoji: '🤝' },
 ];
+// finance(養豬小能手)batch187 拿掉,作者的舊文章在微光拾憶照樣顯示版名
 const BOARD_EMOJI = { mood: '🌦️', finance: '🐷', wish: '✨' };
 const MOODS = [
   { key: 'sunny', emoji: '☀️' },
@@ -242,15 +242,15 @@ export default function Community() {
     if (tab === 'mine') refreshStats();
   }
 
-  // 版別列:手機版排兩排(第一排三個公開版,第二排微光拾憶、好友),每個版名是獨立的小方塊;網頁版維持一排
+  // 版別列:手機版排兩排(第一排兩個公開版,第二排微光拾憶、好友),每個版名是獨立的小方塊;網頁版維持一排
   const tabBar = (
-    <div className="mb-3 grid grid-cols-6 gap-2 md:flex md:gap-0 md:rounded-lg md:border md:border-border md:bg-card md:p-1 md:shadow-sm">
-      {TABS.map(({ key, emoji }, i) => (
+    <div className="mb-3 grid grid-cols-2 gap-2 md:flex md:gap-0 md:rounded-lg md:border md:border-border md:bg-card md:p-1 md:shadow-sm">
+      {TABS.map(({ key, emoji }) => (
         <button
           key={key}
           type="button"
           onClick={() => switchTab(key)}
-          className={`${i < 3 ? 'col-span-2' : 'col-span-3'} flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-[13px] shadow-sm transition-colors md:flex-1 md:rounded-md md:border-0 md:px-2.5 md:py-1.5 md:text-sm md:shadow-none ${tab === key ? 'border-[var(--module-accounts)] bg-muted font-medium text-foreground' : 'border-border bg-card text-muted-foreground md:bg-transparent'}`}
+          className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1 py-2 text-[13px] shadow-sm transition-colors md:flex-1 md:rounded-md md:border-0 md:px-2.5 md:py-1.5 md:text-sm md:shadow-none ${tab === key ? 'border-[var(--module-accounts)] bg-muted font-medium text-foreground' : 'border-border bg-card text-muted-foreground md:bg-transparent'}`}
         >
           <span>{emoji}</span>{key === 'mine' ? t('cm_mine') : key === 'friends' ? t('cm_friends') : t(`cm_board_${key}`)}
         </button>
@@ -279,7 +279,7 @@ export default function Community() {
             <div>
               <p className="mb-1.5 text-xs text-muted-foreground">{t('cm_board')}</p>
               <div className="flex flex-wrap gap-1.5">
-                {['mood', 'finance', 'wish'].map((b) => (
+                {['mood', 'wish'].map((b) => (
                   <button key={b} type="button" onClick={() => setDraft({ ...draft, board: b })} className={pillClass(draft.board === b)}>
                     {BOARD_EMOJI[b]} {t(`cm_board_${b}`)}
                   </button>

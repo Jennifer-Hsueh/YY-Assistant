@@ -110,11 +110,11 @@ const img = (n) => { const b = Buffer.alloc(Math.max(n, 16), 1); b.write('RIFF',
   r = await call(c.uploadImage, { user: U, body: { image: img(2 * 1024 * 1024), thumb: img(10) } }); ok(r.status === 400, 'too big rejected');
   const kv = (await call(c.uploadImage, { user: V, body: { image: img(500), thumb: img(50) } })).json.image.key;
 
-  r = await call(c.createPost, { user: U, body: { board: 'finance', visibility: 'public', title: 't', content: 'hello', images: [k1, k2] } });
+  r = await call(c.createPost, { user: U, body: { board: 'wish', visibility: 'public', title: 't', content: 'hello', images: [k1, k2] } });
   ok(r.status === 201 && r.json.post.images.length === 2 && r.json.post.images[0].thumb.endsWith('_t.webp'), 'post with 2 images');
   const pid = r.json.post.id;
-  r = await call(c.createPost, { user: U, body: { board: 'finance', content: 'x', images: [kv] } }); ok(r.status === 400, "cannot use others' image");
-  r = await call(c.createPost, { user: U, body: { board: 'finance', content: 'x', images: [k1, k2, k1 + 'x', 'a', 'b'] } }); ok(r.status === 400, 'more than 3 rejected');
+  r = await call(c.createPost, { user: U, body: { board: 'wish', content: 'x', images: [kv] } }); ok(r.status === 400, "cannot use others' image");
+  r = await call(c.createPost, { user: U, body: { board: 'wish', content: 'x', images: [k1, k2, k1 + 'x', 'a', 'b'] } }); ok(r.status === 400, 'more than 3 rejected');
 
   r = await call(c.updatePost, { user: U, params: { id: pid }, body: { visibility: 'private', anonymous: false } });
   ok(!r.json.post.edited_at, 'scope change is not an edit');
