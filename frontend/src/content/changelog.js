@@ -1,6 +1,7 @@
 // 更新紀錄:每次部署時在最上面加一筆(新的在前)
 // short:收起時顯示(約 10 字內);detail:展開時顯示(約 30 字內)
 export const CHANGELOG = [
+  { date: '2027-01-02', short: ['年鑑新插圖', 'New yearbook illustration'], detail: ['年鑑「給自己的話」那一頁換上新插圖：小河狸坐在野餐墊上寫信給自己，跟年鑑封面是同一套畫風。', 'The "Letter to myself" page in the yearbook has a new illustration matching the cover: the beaver writing a letter to itself on the picnic blanket.'] },
   { date: '2026-12-30', short: ['年檢視、行程範本', 'Year view, event templates'], detail: ['行事曆多了年檢視，日期旁的小點顯示當天有幾個行程；常用的行程可以存成範本一鍵帶入。共用行事曆加上有效成員規則，社群拿掉養豬小能手。', 'The calendar has a year view, and dots next to dates show how busy each day is. Save frequent events as templates and fill them in with one tap. Shared calendars now follow the active-member rule, and the Piggy Bank board has been retired.'] },
   { date: '2026-12-29', short: ['跑過去時腳會交替', 'Legs alternate when passing by'], detail: ['從頁面底部經過的小河狸改成快走，左右腳會輪流往前；拿咖啡散步先拿掉。', 'Beaver now strides along the bottom of the page with legs taking turns; the coffee stroll is gone for now.'] },
   { date: '2026-12-29', short: ['吊帶衣圖更精緻', 'Overall poses touched up'], detail: ['補上工具吊帶衣伸懶腰的動作，並修正幾張圖：滑板鞋寫字不會穿鞋、棒棒糖開心時有吊帶、剛睡醒時眼睛半開、台灣衣服經過時的口袋圖案。', 'Added the missing stretch pose for the tools overalls, and touched up a few others: no shoes while writing in sneaker overalls, straps on the lollipop joy poses, half-open eyes on waking, and the Taiwan pocket patch.'] },

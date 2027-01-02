@@ -425,7 +425,8 @@ export default function BookPage({ book, page, no, lang = 'zh' }) {
       {page.type === 'y_dates' && <YearDates data={data} tx={tx} />}
       {page.type === 'y_letter' && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, marginTop: 30 }}>
-          <img src="/reactions/hug.webp" alt="" style={{ width: 180, height: 180, objectFit: 'contain' }} />
+          {/* batch188:換成配合年鑑封面的插圖(小河狸在野餐墊上寫信給自己) */}
+          <img src="/bookshelf/yearbook-letter.webp" alt="" style={{ width: 180, height: 180, objectFit: 'contain' }} />
           {book.message && <div className="bk-quote" style={{ alignSelf: 'stretch' }}>{book.message}</div>}
         </div>
       )}
