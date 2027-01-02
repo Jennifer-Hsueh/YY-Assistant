@@ -1,5 +1,6 @@
 // 月刊書櫃 API
 const supabase = require('../config/supabase');
+const beaver = require('../lib/beaver');
 const B = require('../services/monthlyBook');
 const { signPosts } = require('../services/communityImages');
 
@@ -79,7 +80,9 @@ async function update(req, res) {
     }
     const { data, error } = await supabase.from('yy_monthly_books').update(patch).eq('id', row.id).select('*').single();
     if (error) throw error;
-    return res.json({ book: brief(data) });
+    // batch189:寫了這本的一句話 → 1 支棒棒糖(每本只給一次)
+    const lollipop = patch.message ? await beaver.awardBook(req, row.ym) : false;
+    return res.json({ book: brief(data), ...(lollipop ? { lollipop: true } : {}) });
   } catch (err) {
     return fail(res, 'update', err, '儲存失敗');
   }

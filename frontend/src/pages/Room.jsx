@@ -7,7 +7,9 @@ import { moodEmoji } from '../lib/moods';
 import { ymd } from '../lib/recurrence';
 import { Card, CardContent } from '../components/ui/card';
 import BeaverPet, { BASE, FlyingFood, preload } from '../components/room/BeaverPet';
-import { SCARVES, SCARF_COST, saveScarf, savedScarf, OUTFITS, OUTFIT_COST, saveOutfit, savedOutfit, outfitThumb } from '../lib/scarf';
+import { saveScarf, savedScarf, saveOutfit, savedOutfit } from '../lib/scarf';
+import Shop, { ICON } from '../components/room/Shop';
+import { showToast } from '../lib/toast';
 
 // 小河狸的家:房間圖(public/room)上的東西都可以點——月曆=今天行程、To Do=待辦、窗戶=今天心情的天氣、
 // 相框=日常時光的照片、書櫃=月刊書櫃、檯燈=開關燈、小河狸=說一句話。座標是圖片寬高的百分比 [左, 上, 右, 下]
@@ -169,7 +171,12 @@ export default function Room() {
       const valid = ['home', ...STYLES.slice(0, built), ...(built < STYLES.length ? ['site'] : [])];
       if (!valid.includes(roomRef.current)) setRoomId('home');
       if (roomRef.current === 'site' && valid.includes('site')) { enterSite(beaver); return; }
-      if (beaver.away_days >= 2 && beaver.state !== 'sleep') { setAnim('idle'); setTimeout(() => alive && startPatrol(), 600); }
+      // batch189:之前完成待辦清掉的蜘蛛網:先顯示原本的網,小河狸走過去揮樹枝清掉
+      if (beaver.sweep > 0 && beaver.state !== 'sleep' && scene.webs) {
+        setBv({ ...beaver, webs: Math.min(2, beaver.webs + beaver.sweep) });
+        setAnim(BASE[beaver.state] || 'idle');
+        setTimeout(() => alive && playSweep(beaver.webs), 900);
+      } else if (beaver.away_days >= 2 && beaver.state !== 'sleep') { setAnim('idle'); setTimeout(() => alive && startPatrol(), 600); }
       else if (beaver.wake && beaver.state !== 'sleep') setAnim('wake');
       else setAnim(base);
       setTimeout(() => preload(['eat', 'joy', 'joyShort', 'dance', 'sweep', 'full', 'belly', 'think', 'idle', 'walkR'], beaver.scarf, beaver.outfit), 1500);
@@ -199,7 +206,7 @@ export default function Room() {
   function canWalk() {
     if (!anchor || !scene.floor) return false;
     if (patrolRef.current) { stopPatrol(); return true; }
-    if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) return false;
+    if (['sleep', 'lying', 'tidy'].includes(bvRef.current?.state)) return false;
     return !(anim && ONESHOT.includes(anim) && anim !== 'walkR' && anim !== 'walkL');
   }
   // 點東西:打開它,小河狸同時走到旁邊
@@ -265,7 +272,7 @@ export default function Room() {
     let at = Date.now();
     try { at = JSON.parse(localStorage.getItem(posKey) || 'null')?.at || at; } catch { /* ignore */ }
     const id = setTimeout(() => {
-      if (['sleep', 'lying', 'full'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(posKey); } catch { /* ignore */ } return; }
+      if (['sleep', 'lying', 'tidy'].includes(bvRef.current?.state)) { setPos(null); try { localStorage.removeItem(posKey); } catch { /* ignore */ } return; }
       walkTo(home, { remember: false });
     }, Math.max(0, at + PET_STAY_MS - Date.now()));
     return () => clearTimeout(id);
@@ -278,7 +285,7 @@ export default function Room() {
     const cx = ((e.clientX - rect.left) / rect.width) * 100;
     const feet = ((e.clientY - rect.top) / rect.height) * 100;
     if (!inFloor(scene.floor, cx, feet)) return;
-    if (!patrolRef.current && ['sleep', 'lying', 'full'].includes(bv?.state)) {
+    if (!patrolRef.current && ['sleep', 'lying', 'tidy'].includes(bv?.state)) {
       say(t(`pet_say_${bv.state}`));
       return;
     }
@@ -356,7 +363,7 @@ export default function Room() {
 
   function animDone(name) {
     if (roomRef.current === 'site') {
-      if (name === 'put' || name === 'plan') setAnim(siteRest(bvRef.current) ? 'rest' : 'work');
+      if (name === 'put' || name === 'plan' || name === 'done') setAnim(siteRest(bvRef.current) ? 'rest' : 'work');
       return;
     }
     if (name === 'lookL' && patrolRef.current) { walkTo(pt(scene.patrol[1]), { remember: false, then: () => setAnim('lookR') }); return; }
@@ -369,7 +376,8 @@ export default function Room() {
     setBusy(true);
     try {
       const { beaver } = await api.feedBeaver();
-      setFlying({ img: '/beaver/fish.webp', after: beaver.was === 'lying' ? 'joy' : 'joyShort' });
+      // batch189:每次餵完小魚都跳舞
+      setFlying({ img: '/beaver/fish.webp', after: 'dance' });
       setAnim('eat');
       setBv((b) => ({ ...b, ...beaver }));
     } catch (e) {
@@ -380,14 +388,14 @@ export default function Room() {
   async function pickScarf(id) {
     if (busy || !bv) return;
     const owned = (bv.scarves || ['red']).includes(id);
-    if (!owned && bv.treats < SCARF_COST) return;
+    if (!owned && bv.treats < (bv.scarf_cost || 3)) return;
     setBusy(true);
     try {
       const { beaver, bought } = await api.beaverScarf(id);
       preload([BASE[beaver.state] || 'idle', 'dance', 'joy', 'joyShort', 'eat', 'sweep', 'walkR'], beaver.scarf, beaver.outfit);
       setBv((b) => ({ ...b, ...beaver }));
       saveScarf(beaver.scarf); saveOutfit(beaver.outfit);
-      if (bought && beaver.state !== 'sleep') { setFocus(null); setAnim('dance'); }
+      if (bought && beaver.state !== 'sleep') setAnim('dance'); // batch189:買完商店不關,看得到小河狸跳舞
     } catch (e) {
       if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
     } finally { setBusy(false); }
@@ -396,28 +404,57 @@ export default function Room() {
   async function pickOutfit(id) {
     if (busy || !bv) return;
     const owned = id === 'none' || (bv.outfits || []).includes(id);
-    if (!owned && bv.treats < OUTFIT_COST) return;
+    if (!owned && bv.treats < (bv.outfit_cost || 5)) return;
     setBusy(true);
     try {
       const { beaver, bought } = await api.beaverOutfit(id);
       preload([BASE[beaver.state] || 'idle', 'walkR'], beaver.scarf, beaver.outfit);
       setBv((b) => ({ ...b, ...beaver }));
       saveOutfit(beaver.outfit);
-      if (bought && beaver.state !== 'sleep') { setFocus(null); setAnim('dance'); }
+      if (bought && beaver.state !== 'sleep') setAnim('dance'); // batch189:買完商店不關,看得到小河狸跳舞
     } catch (e) {
       if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
     } finally { setBusy(false); }
   }
-  async function sweepWebs(i = 0) {
-    if (busy || !bv?.webs || bv.state === 'sleep') return;
+  // batch189:完成待辦清掉的蜘蛛網(伺服器已經扣掉了):走到網下面揮樹枝,網淡出
+  const [websAfter, setWebsAfter] = useState(null);
+  function playSweep(left) {
+    const run = () => {
+      setWebsAfter(left);
+      setSweeping(true);
+      setAnim('sweep');
+      setTimeout(() => { setBv((b) => ({ ...b, webs: left })); setSweeping(false); setWebsAfter(null); }, 1400);
+    };
+    if (!goTo('web0', run)) run();
+  }
+  // batch189:放樹枝進工地(n = 枝數或 'all'):扛著樹枝走進來放下,蓋好一間就歡呼
+  async function placeTwigs(n) {
+    if (busy || !bv?.can_place) return;
     setBusy(true);
-    setSweeping(true);
-    // 先走到蜘蛛網下面再揮樹枝
-    if (!goTo(`web${i}`, () => setAnim('sweep'))) setAnim('sweep');
     try {
-      await api.clearWebs();
-      setTimeout(() => { setBv((b) => ({ ...b, webs: 0 })); setSweeping(false); }, 1400);
-    } catch { setSweeping(false); } finally { setBusy(false); }
+      const { beaver, built } = await api.beaverPlace(n);
+      setBv((b) => ({ ...b, ...beaver }));
+      if (built) {
+        preload(['done'], beaver.scarf, beaver.outfit);
+        setAnim('done');
+        say(t('build_new_room').replace('{room}', t(`room_style_${STYLES[Math.min(beaver.houses, STYLES.length) - 1]}`)));
+      } else enterSite({ ...bvRef.current, ...beaver, state: beaver.state === 'sleep' ? 'ok' : beaver.state, last_twig_day: beaver.today });
+    } catch (e) {
+      if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
+      else showToast(e.message, 'error');
+    } finally { setBusy(false); }
+  }
+  async function exchange(n) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { beaver } = await api.beaverExchange(n);
+      setBv((b) => ({ ...b, ...beaver }));
+      showToast(t('shop_exchanged').replace('{n}', n));
+    } catch (e) {
+      if (e.data?.beaver) setBv((b) => ({ ...b, ...e.data.beaver }));
+      else showToast(e.message, 'error');
+    } finally { setBusy(false); }
   }
   function tapPet() {
     if (isSite) {
@@ -573,12 +610,12 @@ export default function Room() {
         )}
         {/* batch174:手機版的書桌(從房間圖剪下來),小河狸走到書桌後面時會被擋住 */}
         {scene.tableCut && <img src={room === 'home' ? '/room/table-single.webp' : `/room/table-single-${room}.webp`} alt="" draggable="false" className="pointer-events-none absolute inset-0 z-[4] h-full w-full" />}
-        {/* 蜘蛛網:超過 24 小時沒來長出來,點一下小河狸拿樹枝清掉 */}
+        {/* 蜘蛛網:超過 24 小時沒來長出來;batch189 起完成墨箋絮語的待辦才會清掉(不能點) */}
         {scene.webs && bv?.webs > 0 && scene.webs.slice(0, bv.webs >= 2 ? scene.webs.length : 1).map((w, i) => (
-          <button key={i} type="button" aria-label={t('pet_web')} onClick={() => sweepWebs(i)}
-            className={`${hot} z-[4] ${sweeping ? 'pet-web-out' : ''}`} style={{ left: `${w.l}%`, top: `${w.t}%`, width: `${w.w}%`, aspectRatio: '1', padding: 0 }}>
-            <img src="/beaver/web.webp" alt="" draggable="false" className="pet-web pointer-events-none h-full w-full" style={w.flip ? { transform: 'scaleX(-1)' } : undefined} />
-          </button>
+          <span key={i} aria-label={t('pet_web')}
+            className={`pointer-events-none absolute z-[4] ${sweeping && i >= (websAfter >= 2 ? scene.webs.length : websAfter >= 1 ? 1 : 0) ? 'pet-web-out' : ''}`} style={{ left: `${w.l}%`, top: `${w.t}%`, width: `${w.w}%`, aspectRatio: '1' }}>
+            <img src="/beaver/web.webp" alt="" draggable="false" className="pet-web h-full w-full" style={w.flip ? { transform: 'scaleX(-1)' } : undefined} />
+          </span>
         ))}
         </>)}
         {anchor ? (
@@ -616,18 +653,31 @@ export default function Room() {
         </div>
       )}
 
+      {/* batch189:工地:自己把手上的樹枝放進去 */}
+      {bv && isSite && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span className="flex items-center gap-1 text-muted-foreground"><img src={ICON.twig} alt="" className="h-3 w-auto" />{t('build_have').replace('{n}', bv.twigs)}</span>
+          <button type="button" disabled={busy || !bv.can_place} onClick={() => placeTwigs(1)} className="rounded-full border px-2.5 py-0.5 hover:bg-muted disabled:opacity-40">{t('build_put_one')}</button>
+          <button type="button" disabled={busy || !bv.can_place} onClick={() => placeTwigs('all')} className="rounded-full border border-primary bg-primary/10 px-2.5 py-0.5 hover:bg-primary/20 disabled:opacity-40">{t('build_put_all').replace('{n}', bv.can_place)}</button>
+        </div>
+      )}
+
       {/* 小河狸今天的小魚、存的樹枝和棉花糖 */}
       {bv && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1"><img src="/beaver/fish.webp" alt="" className="h-4 w-auto" />{bv.fish_today}/{bv.fish_max}</span>
-          <span className="flex items-center gap-1"><img src="/beaver/twig.webp" alt="" className="h-3 w-auto" />{bv.twigs}</span>
-          <button type="button" onClick={() => pick('chest')} className="flex items-center gap-1 hover:text-foreground"><img src="/beaver/cotton-candy.webp" alt="" className="h-4 w-auto" />{bv.treats}</button>
+          {/* batch189:只顯示今天吃了幾隻(不顯示上限) */}
+          <span className="flex items-center gap-1"><img src="/beaver/fish.webp" alt="" className="h-4 w-auto" />{t('pet_fish_today').replace('{n}', bv.fish_today)}</span>
+          <button type="button" onClick={() => pick('chest')} className="flex items-center gap-3 hover:text-foreground">
+            <span className="flex items-center gap-1"><img src={ICON.twig} alt="" className="h-3 w-auto" />{bv.twigs}</span>
+            <span className="flex items-center gap-1"><img src={ICON.treat} alt="" className="h-4 w-auto" />{bv.treats}</span>
+            <span className="flex items-center gap-1"><img src={ICON.lollipop} alt="" className="h-4 w-auto" />{bv.lollipops || 0}</span>
+          </button>
           <button type="button" onClick={() => setFocus((f) => (f === 'shop' ? null : 'shop'))}
             className={`rounded-full border px-2.5 py-0.5 transition-colors ${focus === 'shop' ? 'border-primary bg-primary/10 text-foreground' : 'border-border hover:bg-muted hover:text-foreground'}`}>
             🛍️ {t('shop_title')}
           </button>
           {bv.state === 'sleep' && <span>💤 {t('pet_sleeping')}</span>}
-          {bv.state === 'full' && <span>🧹 {t('pet_full')}</span>}
+          {bv.state === 'tidy' && <span>🧹 {t('pet_tidy')}</span>}
         </div>
       )}
 
@@ -697,70 +747,18 @@ export default function Room() {
                 <p className="font-medium">📦 {t('room_chest')}</p>
                 {!bv ? <p className="text-muted-foreground">{t('loading')}</p> : (
                   <>
-                    <p className="flex items-center gap-2"><img src="/beaver/twig.webp" alt="" className="h-4 w-auto" />{t('pet_twigs').replace('{n}', bv.twigs)}<span className="text-xs text-muted-foreground">{t('pet_house').replace('{n}', bv.house_twigs).replace('{max}', bv.house_max)}</span></p>
-                    <p className="flex items-center gap-2"><img src="/beaver/cotton-candy.webp" alt="" className="h-5 w-auto" />{t('pet_treats').replace('{n}', bv.treats)}</p>
+                    <p className="flex items-center gap-2"><img src={ICON.twig} alt="" className="h-4 w-auto" />{t('pet_twigs').replace('{n}', bv.twigs)}<span className="text-xs text-muted-foreground">{t('pet_house').replace('{n}', bv.house_twigs).replace('{max}', bv.house_max)}</span></p>
+                    <p className="flex items-center gap-2"><img src={ICON.treat} alt="" className="h-5 w-auto" />{t('pet_treats').replace('{n}', bv.treats)}</p>
+                    <p className="flex items-center gap-2"><img src={ICON.lollipop} alt="" className="h-5 w-auto" />{t('pet_lollipops').replace('{n}', bv.lollipops || 0)}</p>
                     <button type="button" onClick={() => setFocus('shop')} className="text-xs text-muted-foreground underline">🛍️ {t('shop_open')}</button>
                     <p className="text-xs text-muted-foreground">{t('pet_how')}</p>
                   </>
                 )}
               </>
             )}
-            {focus === 'shop' && (
-              <>
-                <p className="flex items-center justify-between font-medium">
-                  <span>🛍️ {t('shop_title')}</span>
-                  {bv && <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground"><img src="/beaver/cotton-candy.webp" alt="" className="h-4 w-auto" />{bv.treats}</span>}
-                </p>
-                {!bv ? <p className="text-muted-foreground">{t('loading')}</p> : (
-                  <>
-                    <p className="text-xs text-muted-foreground">{t('shop_scarves')}</p>
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                      {SCARVES.map((s) => {
-                        const owned = (bv.scarves || ['red']).includes(s.id);
-                        const on = (bv.scarf || 'red') === s.id;
-                        return (
-                          <button key={s.id} type="button" aria-label={t(`scarf_${s.id}`)} title={t(`scarf_${s.id}`)}
-                            disabled={busy || on || (!owned && bv.treats < SCARF_COST)} onClick={() => pickScarf(s.id)}
-                            className={`relative h-9 w-9 rounded-full ring-offset-2 ring-offset-card ${on ? 'ring-2 ring-foreground' : ''} ${!owned && bv.treats < SCARF_COST ? 'opacity-40' : ''}`}
-                            style={{ background: s.color }}>
-                            {!owned && (
-                              <span className="absolute -bottom-1.5 -right-1.5 flex items-center gap-px rounded-full bg-card px-1 text-[10px] font-medium shadow">
-                                <img src="/beaver/cotton-candy.webp" alt="" className="h-3 w-auto" />{SCARF_COST}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="pt-1 text-xs text-muted-foreground">{t('shop_outfits')}</p>
-                    {/* 吊帶衣:買過的點了就換穿;沒買過的要 5 個棉花糖;最前面是「不穿」 */}
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                      {['none', ...OUTFITS].map((o) => {
-                        const owned = o === 'none' || (bv.outfits || []).includes(o);
-                        const on = (bv.outfit || 'none') === o;
-                        const poor = !owned && bv.treats < OUTFIT_COST;
-                        return (
-                          <button key={o} type="button" aria-label={t(`outfit_${o}`)} title={t(`outfit_${o}`)}
-                            disabled={busy || on || poor} onClick={() => pickOutfit(o)}
-                            className={`relative flex flex-col items-center rounded-lg border p-1 ${on ? 'border-foreground bg-muted' : 'border-border'} ${poor ? 'opacity-40' : 'hover:bg-muted'}`}>
-                            {o === 'none'
-                              ? <span className="flex aspect-square w-full items-center justify-center text-lg">🚫</span>
-                              : <img src={outfitThumb(o)} alt="" loading="lazy" className="aspect-square w-full object-contain" />}
-                            <span className="w-full truncate text-center text-[10px] leading-4">{t(`outfit_${o}`)}</span>
-                            {!owned && (
-                              <span className="absolute -right-1 -top-1.5 flex items-center gap-px rounded-full bg-card px-1 text-[10px] font-medium shadow">
-                                <img src="/beaver/cotton-candy.webp" alt="" className="h-3 w-auto" />{OUTFIT_COST}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{t('shop_hint').replace('{s}', SCARF_COST).replace('{o}', OUTFIT_COST)}</p>
-                  </>
-                )}
-              </>
-            )}
+            {focus === 'shop' && (!bv ? <p className="text-muted-foreground">{t('loading')}</p> : (
+              <Shop bv={bv} busy={busy} t={t} onScarf={pickScarf} onOutfit={pickOutfit} onExchange={exchange} />
+            ))}
             {focus === 'table' && (
               <>
                 <p className="font-medium">📖 {t('room_chest_title')}</p>

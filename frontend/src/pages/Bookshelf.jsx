@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LibraryBig, ChevronLeft, ChevronRight, X, Download, Loader2, PencilLine } from 'lucide-react';
 import { api } from '../lib/api';
+import { showToast } from '../lib/toast';
 import { useLanguage } from '../context/LanguageContext';
 import { SPINE_RATIO, fillShelves, layoutBooks } from '../lib/bookshelf';
 import { MESSAGE_MAX, YEAR_MESSAGE_MAX, isYearKey, paginateAny, spineColor, viewsOf, ymLabel } from '../lib/book';
@@ -371,6 +372,7 @@ function BookViewer({ ym, lang, T, onClose, onChanged }) {
 }
 
 function DraftEditor({ book, T, onClose, onSaved, onFinished }) {
+  const { t } = useLanguage();
   const [message, setMessage] = useState(book.message || '');
   const yearBook = isYearKey(book.ym);
   const max = yearBook ? YEAR_MESSAGE_MAX : MESSAGE_MAX;
@@ -382,8 +384,9 @@ function DraftEditor({ book, T, onClose, onSaved, onFinished }) {
     setBusy(true);
     setErr('');
     try {
-      const { book: saved } = await api.updateBook(book.ym, { message });
+      const { book: saved, lollipop } = await api.updateBook(book.ym, { message });
       onSaved(saved);
+      if (lollipop) showToast(t('lolli_got_book')); // batch189:寫了一句話得 1 支棒棒糖
       if (andFinish) {
         await api.finalizeBook(book.ym);
         onFinished();

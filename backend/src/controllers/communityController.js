@@ -263,7 +263,7 @@ async function createPost(req, res) {
       .select()
       .single();
     if (error) throw error;
-    await beaver.award(req, 'treat'); // 小河狸的棉花糖(僅自己可見也算)
+    await beaver.award(req, 'treat', { reason: 'post' }); // 小河狸的棉花糖(僅自己可見也算)
     const [post] = await decorate([data], req.user.id);
     return res.status(201).json({ post });
   } catch (err) {

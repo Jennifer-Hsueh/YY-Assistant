@@ -35,7 +35,8 @@ export const SEQ = {
   rest: { f: ['build-rest-01'], loop: true, bob: true },
   done: { f: times(['build-done-01', 'build-done-02'], 4), ms: 320 },
 };
-export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'full' };
+// batch189:吃飽(7 隻)就開心站著;每天 22:00~23:00 睡前(tidy)才拿掃把掃地
+export const BASE = { sleep: 'sleep', think: 'think', belly: 'belly', lying: 'lying', ok: 'idle', full: 'idle', tidy: 'full' };
 // 有些圖的小河狸畫得比較高或低,往下(+)/往上(-)移,讓腳底對齊
 const DY = { sleep: 8.9, eat: -6, think: -6 };
 // 走路的圖小河狸不在正中間,左右移一點讓身體跟站著時對齊(佔圖寬的比例)

@@ -183,7 +183,10 @@ getExchangeRate: (from, to) => request(`/exchange-rate?from=${from}&to=${to}`),
   beaverTreat: () => request('/beaver/treat', { method: 'POST' }),
   beaverScarf: (scarf) => request('/beaver/scarf', { method: 'POST', body: { scarf } }),
   beaverOutfit: (outfit) => request('/beaver/outfit', { method: 'POST', body: { outfit } }),
-  clearWebs: () => request('/beaver/webs/clear', { method: 'POST' }),
+  // batch189:棉花糖換棒棒糖、放樹枝進工地、小帳本
+  beaverExchange: (n) => request('/beaver/exchange', { method: 'POST', body: { n } }),
+  beaverPlace: (n) => request('/beaver/place', { method: 'POST', body: { n } }),
+  beaverLog: ({ item, before } = {}) => request(`/beaver/log?${new URLSearchParams({ ...(item ? { item } : {}), ...(before ? { before } : {}) })}`),
   listNotes: (params = {}) => request(`/notes?${new URLSearchParams(params).toString()}`),
   createNote: (content, extra = {}) => request('/notes', { method: 'POST', body: { content, ...extra } }), // batch182:extra = 期限、提醒
   updateNote: (id, payload) => request(`/notes/${id}`, { method: 'PUT', body: payload }),

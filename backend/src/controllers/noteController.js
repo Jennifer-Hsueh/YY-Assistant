@@ -75,7 +75,7 @@ async function createNote(req, res) {
       .select(COLS)
       .single();
     if (error) throw error;
-    await beaver.award(req, 'treat'); // 小河狸的棉花糖
+    await beaver.award(req, 'treat', { reason: 'note' }); // 小河狸的棉花糖
     return res.status(201).json({ note: data });
   } catch (err) {
     console.error('[noteController.createNote]', err);
@@ -107,7 +107,9 @@ async function updateNote(req, res) {
       .maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Note not found' });
-    return res.json({ note: data });
+    // batch189:待辦打勾完成 → 小河狸清掉一層蜘蛛網
+    const swept = patch.is_done ? await beaver.todoDone(req) : false;
+    return res.json({ note: data, ...(swept ? { swept: true } : {}) });
   } catch (err) {
     console.error('[noteController.updateNote]', err);
     return res.status(500).json({ error: 'Failed to update note' });

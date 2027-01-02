@@ -186,7 +186,7 @@ async function createEvent(req, res) {
       .select()
       .single();
     if (error) throw error;
-    await beaver.award(req, 'twig'); // 小河狸的樹枝(一天 1 枝)
+    await beaver.award(req, 'twig', { src: 'event' }); // 小河狸的樹枝(新增行程一天 1 枝)
     if (cal) {
       // 共用行事曆不另外邀請,直接通知其他成員
       const others = (await C.activeUserIds(cal)).filter((x) => x !== req.user.id);

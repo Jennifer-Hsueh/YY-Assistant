@@ -673,3 +673,36 @@ create table if not exists yy_event_templates (
 );
 create index if not exists idx_event_templates_user on yy_event_templates (user_id);
 alter table yy_event_templates enable row level security;
+
+-- batch189:小河狸小帳本、棒棒糖、樹枝改成會扣掉(自己放進工地)、完成待辦清蜘蛛網;沿用 yy_beaver(已開 RLS,沒有開放前端)
+alter table yy_beaver add column if not exists lollipops integer not null default 0 check (lollipops >= 0);
+alter table yy_beaver add column if not exists twig_tx_day date;
+alter table yy_beaver add column if not exists twig_ev_day date;
+alter table yy_beaver add column if not exists web_cleared_at timestamptz;
+alter table yy_beaver add column if not exists sweep_pending smallint not null default 0;
+alter table yy_beaver add column if not exists streak_day date;
+alter table yy_beaver add column if not exists streak_n smallint not null default 0;
+alter table yy_beaver add column if not exists book_yms text[] not null default '{}';
+alter table yy_beaver add column if not exists ledger_v smallint not null default 0;
+
+-- 小帳本:樹枝／棉花糖／棒棒糖每一筆進出(只有後端讀寫)
+create table if not exists yy_beaver_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references yy_users(id) on delete cascade,
+  item text not null check (item in ('twig', 'treat', 'lollipop')),
+  delta integer not null,
+  reason text not null check (char_length(reason) <= 30),
+  ref text check (char_length(ref) <= 60),
+  balance integer not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table yy_beaver_log enable row level security;
+create index if not exists yy_beaver_log_user_idx on yy_beaver_log (user_id, created_at desc);
+
+-- 一次性:之前的樹枝都算已經放進工地(蓋房進度不變),手上的樹枝從 0 開始;小帳本第一筆記下之前的數量
+-- ledger_v 讓這段重跑也不會再歸零
+insert into yy_beaver_log (user_id, item, delta, reason, ref, balance)
+  select user_id, 'twig', 0, 'legacy_build', twigs_total::text, 0 from yy_beaver where ledger_v = 0 and twigs_total > 0;
+insert into yy_beaver_log (user_id, item, delta, reason, balance)
+  select user_id, 'treat', 0, 'start', treats from yy_beaver where ledger_v = 0 and treats > 0;
+update yy_beaver set twigs = 0, ledger_v = 1 where ledger_v = 0;

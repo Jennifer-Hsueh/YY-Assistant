@@ -15,9 +15,10 @@ const TABLES = [
   'yy_payments', 'yy_plan_notices', 'yy_bug_reports', 'yy_moderation_actions', 'yy_settings',
   'yy_friendships', 'yy_user_blocks', 'yy_user_reports', 'yy_active_days',
   'yy_event_templates', // batch187
+  'yy_beaver', 'yy_beaver_log', // batch189:小河狸(樹枝／棉花糖／棒棒糖)與小帳本
 ];
 // 後來才新增的表:資料庫還沒建立時略過,不讓整份備份失敗
-const OPTIONAL = new Set(['yy_payments', 'yy_plan_notices', 'yy_bug_reports', 'yy_moderation_actions', 'yy_settings', 'yy_ledgers', 'yy_ledger_members', 'yy_event_members', 'yy_anniversaries', 'yy_anniversary_members', 'yy_friendships', 'yy_user_blocks', 'yy_user_reports', 'yy_active_days', 'yy_calendars', 'yy_calendar_members', 'yy_event_templates']);
+const OPTIONAL = new Set(['yy_payments', 'yy_plan_notices', 'yy_bug_reports', 'yy_moderation_actions', 'yy_settings', 'yy_ledgers', 'yy_ledger_members', 'yy_event_members', 'yy_anniversaries', 'yy_anniversary_members', 'yy_friendships', 'yy_user_blocks', 'yy_user_reports', 'yy_active_days', 'yy_calendars', 'yy_calendar_members', 'yy_event_templates', 'yy_beaver', 'yy_beaver_log']);
 const PAGE = 1000;
 
 async function dumpTable(table) {
